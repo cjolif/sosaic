@@ -1,5 +1,5 @@
 import type { FamilyTree, Individual } from '@sosaic/gedcom';
-import { type FamilyLinks, resolveFamilyLinks } from './family-links';
+import { type FamilyLinks, resolveFamilyLinks, withDescendants } from './family-links';
 import { assignGenerations, type SpouseGroup } from './generations';
 
 export const CARD_WIDTH = 200;
@@ -32,6 +32,8 @@ export interface ChildLink {
 }
 
 export interface GenerationLayout {
+  /** Youngest generation shown, in the first column. */
+  readonly firstGeneration: number;
   readonly generationCount: number;
   readonly width: number;
   readonly height: number;
@@ -69,14 +71,23 @@ interface LinkRoute {
   readonly anchors: readonly Anchor[];
 }
 
-/** Places every individual in the column of their generation, youngest generation first. */
-export function layOutGenerations(familyTree: FamilyTree): GenerationLayout {
+/**
+ * Places every individual in the column of their generation, youngest generation first.
+ *
+ * @param ancestorId restricts the layout to this individual and their descendants, who keep the
+ * generation they have in the whole family tree
+ */
+export function layOutGenerations(familyTree: FamilyTree, ancestorId?: string): GenerationLayout {
   const families = resolveFamilyLinks(familyTree);
   const members = new Map<string, PlacedMember>();
+  const shownIds = ancestorId === undefined ? undefined : withDescendants(ancestorId, families);
   const relatedBlocks = assignGenerations(
     familyTree.individuals.map(({ id }) => id),
     families,
-  ).map((groups) => groups.map((group) => toBlock(group, members)));
+  )
+    .map((groups) => (shownIds ? keepMembers(groups, shownIds) : groups))
+    .filter((groups) => groups.length > 0)
+    .map((groups) => groups.map((group) => toBlock(group, members)));
 
   const routes = families.flatMap((family) => routeLinks(family, members));
   for (const { anchors } of routes) {
@@ -88,11 +99,14 @@ export function layOutGenerations(familyTree: FamilyTree): GenerationLayout {
     height = arrange(blocks, height === 0 ? 0 : height + UNRELATED_GAP);
   }
 
-  const generationCount = relatedBlocks
-    .flat()
-    .reduce((maximum, { generation }) => Math.max(maximum, generation), 0);
+  const shownGenerations = relatedBlocks.flat().map(({ generation }) => generation);
+  const firstGeneration = shownGenerations.reduce((a, b) => Math.min(a, b), Infinity);
+  const lastGeneration = shownGenerations.reduce((a, b) => Math.max(a, b), 0);
+  const generationCount = lastGeneration === 0 ? 0 : lastGeneration - firstGeneration + 1;
+  const xOf = (generation: number) => columnX(generation - firstGeneration);
 
   return {
+    firstGeneration: lastGeneration === 0 ? 1 : firstGeneration,
     generationCount,
     width: generationCount * GENERATION_WIDTH,
     height,
@@ -106,18 +120,27 @@ export function layOutGenerations(familyTree: FamilyTree): GenerationLayout {
         {
           individual,
           generation,
-          x: generationX(generation),
+          x: xOf(generation),
           y: y + member.offset - CARD_HEIGHT / 2,
         },
       ];
     }),
-    links: routes.map(toChildLink),
+    links: routes.map((route) => toChildLink(route, xOf)),
   };
 }
 
-/** Horizontal position of the cards of a generation. */
-export function generationX(generation: number): number {
-  return (generation - 1) * GENERATION_WIDTH + (GENERATION_WIDTH - CARD_WIDTH) / 2;
+/** Horizontal position of the cards of a column, 0 being the first one. */
+export function columnX(column: number): number {
+  return column * GENERATION_WIDTH + (GENERATION_WIDTH - CARD_WIDTH) / 2;
+}
+
+function keepMembers(
+  groups: readonly SpouseGroup[],
+  ids: ReadonlySet<string>,
+): readonly SpouseGroup[] {
+  return groups
+    .map((group) => ({ ...group, memberIds: group.memberIds.filter((id) => ids.has(id)) }))
+    .filter(({ memberIds }) => memberIds.length > 0);
 }
 
 function toBlock(
@@ -276,13 +299,16 @@ function stack(column: readonly Block[], targetOf: (block: Block) => number): vo
   }
 }
 
-function toChildLink({ familyId, childId, anchors }: LinkRoute): ChildLink {
+function toChildLink(
+  { familyId, childId, anchors }: LinkRoute,
+  xOf: (generation: number) => number,
+): ChildLink {
   const last = anchors.length - 1;
   return {
     familyId,
     childId,
     points: anchors.flatMap(({ block, offset }, index) => {
-      const x = generationX(block.generation);
+      const x = xOf(block.generation);
       const y = block.y + offset;
       const left = { x, y };
       const right = { x: x + CARD_WIDTH, y };

@@ -3,10 +3,12 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   memo,
+  useCallback,
   useEffect,
   useEffectEvent,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import {
   CARD_HEIGHT,
@@ -91,10 +93,12 @@ const Card = memo(function Card({
   card: { individual, generation, x, y },
   selected,
   onSelect,
+  onShowDescendants,
 }: {
   readonly card: IndividualCard;
   readonly selected: boolean;
   readonly onSelect: (id: string) => void;
+  readonly onShowDescendants: (id: string) => void;
 }) {
   return (
     <button
@@ -103,8 +107,19 @@ const Card = memo(function Card({
       style={{ ...generationColor(generation), left: x, top: y }}
       aria-pressed={selected}
       title={individual.name.full}
-      onClick={() => {
-        onSelect(individual.id);
+      onClick={(event) => {
+        if (event.ctrlKey || event.metaKey) {
+          onShowDescendants(individual.id);
+        } else {
+          onSelect(individual.id);
+        }
+      }}
+      onContextMenu={(event) => {
+        // macOS turns Ctrl + click into a request for the context menu.
+        if (event.ctrlKey) {
+          event.preventDefault();
+          onShowDescendants(individual.id);
+        }
       }}
     >
       <span className={styles.name}>{individual.name.full}</span>
@@ -114,7 +129,29 @@ const Card = memo(function Card({
 });
 
 export function GenerationView({ familyTree, selectedId, onSelect }: GenerationViewProps) {
-  const layout = useMemo(() => layOutGenerations(familyTree), [familyTree]);
+  // Remembers the family tree too: another file can use the same ids.
+  const [ancestor, setAncestor] = useState<{ familyTree: FamilyTree; id: string }>();
+  const ancestorId = ancestor?.familyTree === familyTree ? ancestor.id : undefined;
+  const layout = useMemo(() => layOutGenerations(familyTree, ancestorId), [familyTree, ancestorId]);
+  const ancestorCard = layout.cards.find(({ individual }) => individual.id === ancestorId);
+
+  const showDescendants = useCallback(
+    (id: string) => {
+      setAncestor({ familyTree, id });
+      onSelect(id);
+    },
+    [familyTree, onSelect],
+  );
+
+  // The details panel can select a relative who is hidden.
+  if (
+    ancestorCard &&
+    selectedId !== undefined &&
+    !layout.cards.some(({ individual }) => individual.id === selectedId)
+  ) {
+    setAncestor(undefined);
+  }
+
   const viewportRef = useRef<HTMLDivElement>(null);
   const { zoom, zoomBy, zoomToFit } = useZoom(viewportRef, layout, CONTENT_TOP);
   const visibleArea = useVisibleArea(viewportRef, zoom);
@@ -124,7 +161,10 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
       individual.id === selectedId ||
       intersects({ left: x, right: x + CARD_WIDTH, top: y, bottom: y + CARD_HEIGHT }, visibleArea),
   );
-  const generations = Array.from({ length: layout.generationCount }, (_, index) => index + 1);
+  const generations = Array.from(
+    { length: layout.generationCount },
+    (_, index) => layout.firstGeneration + index,
+  );
   const columnWidth = GENERATION_WIDTH * zoom;
 
   const reveal = useEffectEvent((individualId: string | undefined) => {
@@ -133,7 +173,7 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
       layout.cards.find(({ individual }) => individual.id === individualId) ??
       // The family going back the furthest is at the top.
       layout.cards
-        .filter(({ generation }) => generation === 1)
+        .filter(({ generation }) => generation === layout.firstGeneration)
         .reduce<IndividualCard | undefined>(
           (highest, card) => (highest && highest.y <= card.y ? highest : card),
           undefined,
@@ -175,6 +215,12 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
     }
   };
 
+  const showEveryone = () => {
+    setAncestor(undefined);
+    // The button leading here disappears, and the keyboard shortcuts need the focus.
+    viewportRef.current?.focus({ preventScroll: true });
+  };
+
   const shortcuts: Partial<Record<string, () => void>> = {
     ArrowLeft: () => {
       moveByGeneration(-1);
@@ -193,6 +239,7 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
       zoomBy(1 / ZOOM_STEP);
     },
     '0': zoomToFit,
+    Escape: showEveryone,
   };
 
   // Up and down are left to the browser, which scrolls the viewport.
@@ -221,7 +268,9 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
           >
             −
           </button>
-          <output className={styles.zoom}>{Math.round(zoom * 100)}%</output>
+          <output className={styles.zoom} aria-label="Zoom level">
+            {Math.round(zoom * 100)}%
+          </output>
           <button
             type="button"
             aria-label="Zoom in"
@@ -237,6 +286,14 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
         </div>
         <LinkLegend />
       </div>
+      {ancestorCard && (
+        <div className={styles.restriction}>
+          <span role="status">Descendants of {ancestorCard.individual.name.full}</span>
+          <button type="button" onClick={showEveryone}>
+            Show everyone
+          </button>
+        </div>
+      )}
       <div
         ref={viewportRef}
         className={styles.viewport}
@@ -257,7 +314,7 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
               className={styles.column}
               style={{
                 ...generationColor(generation),
-                left: (generation - 1) * columnWidth,
+                left: (generation - layout.firstGeneration) * columnWidth,
                 width: columnWidth,
               }}
             >
@@ -275,6 +332,7 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
                 card={card}
                 selected={card.individual.id === selectedId}
                 onSelect={onSelect}
+                onShowDescendants={showDescendants}
               />
             ))}
           </div>

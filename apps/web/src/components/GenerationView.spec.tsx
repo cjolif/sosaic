@@ -111,4 +111,72 @@ describe('GenerationView', () => {
     expect(screen.getByRole('button', { name: 'individual 199' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'individual 0' })).not.toBeInTheDocument();
   });
+
+  describe('restricted to descendants', () => {
+    const names = () =>
+      within(screen.getByRole('region', { name: 'Family tree by generation' }))
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent)
+        .sort();
+    const everyone = ['child', 'father', 'grandfather', 'grandmother', 'mother'];
+
+    it.each(['ctrlKey', 'metaKey'])(
+      'shows only an individual and their descendants (%s)',
+      (key) => {
+        const { onSelect } = renderView();
+
+        fireEvent.click(screen.getByRole('button', { name: 'father' }), { [key]: true });
+
+        expect(names()).toEqual(['child', 'father']);
+        expect(onSelect).toHaveBeenCalledWith('father');
+        expect(screen.getByText('Descendants of father')).toBeInTheDocument();
+        expect(screen.getAllByRole('heading').map(({ textContent }) => textContent)).toEqual([
+          'Generation 1',
+          'Generation 2',
+        ]);
+      },
+    );
+
+    it('replaces the context menu that macOS opens on Ctrl + click', () => {
+      renderView();
+      const father = screen.getByRole('button', { name: 'father' });
+
+      expect(fireEvent.contextMenu(father)).toBe(true);
+      expect(names()).toEqual(everyone);
+
+      expect(fireEvent.contextMenu(father, { ctrlKey: true })).toBe(false);
+      expect(names()).toEqual(['child', 'father']);
+    });
+
+    it('shows everyone again with the button or the Escape key', async () => {
+      const { user, viewport } = renderView();
+      const father = () => screen.getByRole('button', { name: 'father' });
+
+      fireEvent.click(father(), { ctrlKey: true });
+      await user.click(screen.getByRole('button', { name: 'Show everyone' }));
+      expect(names()).toEqual(everyone);
+      expect(viewport).toHaveFocus();
+
+      fireEvent.click(father(), { ctrlKey: true });
+      await user.keyboard('{Escape}');
+      expect(names()).toEqual(everyone);
+    });
+
+    it('shows everyone when a hidden relative or another file is opened', () => {
+      const props = { familyTree, onSelect: vi.fn() };
+      const { rerender } = render(<GenerationView {...props} selectedId="father" />);
+      const restrict = () =>
+        fireEvent.click(screen.getByRole('button', { name: 'father' }), { ctrlKey: true });
+
+      restrict();
+      rerender(<GenerationView {...props} selectedId="mother" />);
+      expect(names()).toEqual(everyone);
+
+      rerender(<GenerationView {...props} selectedId="father" />);
+      restrict();
+      expect(names()).toEqual(['child', 'father']);
+      rerender(<GenerationView {...props} familyTree={{ ...familyTree }} selectedId={undefined} />);
+      expect(names()).toEqual(everyone);
+    });
+  });
 });

@@ -4,7 +4,7 @@ import {
   CARD_HEIGHT,
   CARD_WIDTH,
   type GenerationLayout,
-  generationX,
+  columnX,
   layOutGenerations,
 } from './generation-layout';
 
@@ -26,6 +26,7 @@ function expectNoOverlap({ cards }: GenerationLayout) {
 describe('layOutGenerations', () => {
   it('returns an empty layout for an empty family tree', () => {
     expect(layOutGenerations(familyTreeOf([]))).toEqual({
+      firstGeneration: 1,
       generationCount: 0,
       width: 0,
       height: 0,
@@ -40,8 +41,8 @@ describe('layOutGenerations', () => {
       ids.reduce((sum, id) => sum + cardOf(layout, id).y, 0) / ids.length;
 
     expect(layout.generationCount).toBe(2);
-    expect(cardOf(layout, 'father').x).toBe(generationX(2));
-    expect(cardOf(layout, 'son').x).toBe(generationX(1));
+    expect(cardOf(layout, 'father').x).toBe(columnX(1));
+    expect(cardOf(layout, 'son').x).toBe(columnX(0));
     expect(centerOf('father', 'mother')).toBeCloseTo(centerOf('son', 'daughter'));
     expectNoOverlap(layout);
   });
@@ -54,10 +55,10 @@ describe('layOutGenerations', () => {
     expect(link).toMatchObject({ familyId: 'F1', childId: 'child', skipsGenerations: false });
     expect(link?.points).toEqual([
       {
-        x: generationX(2),
+        x: columnX(1),
         y: (cardOf(layout, 'father').y + cardOf(layout, 'mother').y + CARD_HEIGHT) / 2,
       },
-      { x: generationX(1) + CARD_WIDTH, y: cardOf(layout, 'child').y + CARD_HEIGHT / 2 },
+      { x: columnX(0) + CARD_WIDTH, y: cardOf(layout, 'child').y + CARD_HEIGHT / 2 },
     ]);
   });
 
@@ -71,7 +72,7 @@ describe('layOutGenerations', () => {
     );
     const link = layout.links.find(({ childId }) => childId === 'uncle');
     const father = cardOf(layout, 'father');
-    const crossing = link?.points.filter(({ x }) => x === generationX(3));
+    const crossing = link?.points.filter(({ x }) => x === columnX(2));
 
     expect(link?.skipsGenerations).toBe(true);
     expect(crossing).toHaveLength(1);
@@ -116,5 +117,22 @@ describe('layOutGenerations', () => {
     expect(Math.min(...layout.cards.map(({ y }) => y))).toBe(0);
     expect(layout.height).toBe(bottom);
     expectNoOverlap(layout);
+  });
+
+  it('restricts the layout to an individual and their descendants', () => {
+    const familyTree = familyTreeOf([
+      ['grandfather', 'grandmother', 'father', 'uncle'],
+      ['father', 'mother', 'child'],
+      ['uncle', 'aunt', 'cousin'],
+      ['child', 'spouse', 'grandchild'],
+    ]);
+    const layout = layOutGenerations(familyTree, 'uncle');
+    const whole = layOutGenerations(familyTree);
+
+    expect(layout.cards.map(({ individual }) => individual.id)).toEqual(['uncle', 'cousin']);
+    expect(layout.links.map(({ childId }) => childId)).toEqual(['cousin']);
+    expect(cardOf(layout, 'cousin').generation).toBe(cardOf(whole, 'cousin').generation);
+    expect(layout).toMatchObject({ firstGeneration: 2, generationCount: 2 });
+    expect(cardOf(layout, 'cousin').x).toBe(columnX(0));
   });
 });
