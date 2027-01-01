@@ -1,0 +1,11 @@
+export type {
+  Family,
+  FamilyTree,
+  GedcomHeader,
+  Individual,
+  LifeEvent,
+  PersonalName,
+  Sex,
+} from './family-tree.js';
+export { GedcomParseError } from './gedcom-parse-error.js';
+export { parseFamilyTree } from './parse-family-tree.js';

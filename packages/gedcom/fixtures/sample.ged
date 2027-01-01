@@ -1,0 +1,43 @@
+0 HEAD
+1 SOUR SOSAIC
+2 NAME Sosaic sample
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Jean /Martin/
+2 GIVN Jean
+2 SURN Martin
+1 SEX M
+1 BIRT
+2 DATE 12 MAR 1890
+2 PLAC Lyon, Rhône, France
+1 DEAT
+2 DATE 3 JAN 1960
+2 PLAC Paris, France
+1 FAMS @F1@
+1 NOTE Worked as a printer
+2 CONT in Lyon before moving
+2 CONC  to Paris.
+0 @I2@ INDI
+1 NAME Élise /Durand/
+1 SEX F
+1 BIRT
+2 DATE ABT 1895
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Paul /Martin/
+1 SEX M
+1 BIRT
+2 DATE 1921
+2 PLAC Paris, France
+1 FAMC @F1@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 CHIL @I3@
+1 MARR
+2 DATE 20 JUN 1919
+2 PLAC Paris, France
+0 TRLR

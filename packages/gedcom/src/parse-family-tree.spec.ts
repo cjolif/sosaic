@@ -1,0 +1,90 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { GedcomParseError } from './gedcom-parse-error.js';
+import { parseFamilyTree } from './parse-family-tree.js';
+
+const sample = readFileSync(new URL('../fixtures/sample.ged', import.meta.url), 'utf8');
+
+const gedcom = (...lines: string[]) => ['0 HEAD', ...lines, '0 TRLR'].join('\n');
+
+describe('parseFamilyTree', () => {
+  it('reads the header', () => {
+    expect(parseFamilyTree(sample).header).toEqual({
+      gedcomVersion: '5.5.1',
+      sourceSystem: 'SOSAIC',
+      characterSet: 'UTF-8',
+    });
+  });
+
+  it('reads individuals with their names, sex, events and family links', () => {
+    const jean = parseFamilyTree(sample).individuals.find(({ id }) => id === '@I1@');
+
+    expect(jean).toEqual({
+      id: '@I1@',
+      name: { full: 'Jean Martin', given: 'Jean', surname: 'Martin' },
+      sex: 'M',
+      birth: { date: '12 MAR 1890', place: 'Lyon, Rhône, France' },
+      death: { date: '3 JAN 1960', place: 'Paris, France' },
+      notes: ['Worked as a printer\nin Lyon before moving to Paris.'],
+      childInFamilyIds: [],
+      spouseInFamilyIds: ['@F1@'],
+    });
+  });
+
+  it('reads families', () => {
+    expect(parseFamilyTree(sample).families).toEqual([
+      {
+        id: '@F1@',
+        husbandId: '@I1@',
+        wifeId: '@I2@',
+        childIds: ['@I3@'],
+        marriage: { date: '20 JUN 1919', place: 'Paris, France' },
+      },
+    ]);
+  });
+
+  it('derives given name and surname from the slash notation', () => {
+    const [individual] = parseFamilyTree(
+      gedcom('0 @I1@ INDI', '1 NAME Élise /Durand/'),
+    ).individuals;
+
+    expect(individual?.name).toEqual({ full: 'Élise Durand', given: 'Élise', surname: 'Durand' });
+  });
+
+  it('keeps a name without surname as the given name', () => {
+    const [individual] = parseFamilyTree(gedcom('0 @I1@ INDI', '1 NAME Madonna')).individuals;
+
+    expect(individual?.name).toEqual({ full: 'Madonna', given: 'Madonna' });
+  });
+
+  it('ignores empty notes', () => {
+    const [individual] = parseFamilyTree(gedcom('0 @I1@ INDI', '1 NOTE')).individuals;
+
+    expect(individual?.notes).toEqual([]);
+  });
+
+  it('falls back to an unknown name and sex', () => {
+    const [individual] = parseFamilyTree(gedcom('0 @I1@ INDI')).individuals;
+
+    expect(individual?.name).toEqual({ full: 'Unknown' });
+    expect(individual?.sex).toBe('U');
+  });
+
+  it('accepts a byte order mark and CRLF line endings', () => {
+    const text = `\uFEFF${gedcom('0 @I1@ INDI', '1 SEX F').replaceAll('\n', '\r\n')}`;
+
+    expect(parseFamilyTree(text).individuals).toHaveLength(1);
+  });
+
+  it('rejects content that is not GEDCOM', () => {
+    expect(() => parseFamilyTree('hello world')).toThrow(GedcomParseError);
+  });
+
+  it('rejects a file that does not start with a header', () => {
+    expect(() => parseFamilyTree('0 @I1@ INDI\n0 TRLR')).toThrow(/must start with a HEAD record/);
+  });
+
+  it('rejects illegal level nesting', () => {
+    expect(() => parseFamilyTree(gedcom('0 @I1@ INDI', '2 DATE 1900'))).toThrow(GedcomParseError);
+  });
+});
