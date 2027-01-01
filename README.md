@@ -36,8 +36,8 @@ packages/
 - `@sosaic/gedcom` builds on the [`gedcom`](https://github.com/tmcw/gedcom) library for the GEDCOM
   syntax (lines, nesting, `CONT`/`CONC`) and maps its output to the family tree domain model.
 - The API is stateless: uploaded files are parsed in memory and never stored.
-- The web application imports only the domain **types** from `@sosaic/gedcom`; parsing happens in
-  the API.
+- The web application imports only the domain model from `@sosaic/gedcom`. Parsing happens in the
+  API, through `@sosaic/gedcom/parser`, which only runs in Node.js.
 
 ## Stack
 

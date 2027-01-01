@@ -12,8 +12,6 @@ export type {
   PersonalName,
   Sex,
 } from './family-tree.js';
-export { GedcomParseError } from './gedcom-parse-error.js';
-export { parseFamilyTree } from './parse-family-tree.js';
 export { compareCalendarDates, eventDateSortKey } from './event-date-order.js';
 export {
   computeSosaNumbers,

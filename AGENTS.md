@@ -5,7 +5,8 @@ See README.md for the architecture, glossary and commands.
 - Use the glossary terms (family tree, individual, family, life event) in code, API and UI. Renaming
   a term means renaming it everywhere.
 - Domain model and GEDCOM parsing live in `packages/gedcom`; apps consume it, they never parse
-  GEDCOM themselves.
+  GEDCOM themselves. The parser only runs in Node.js: keep it out of the main entry point, which the
+  web application loads, and export it from `@sosaic/gedcom/parser`.
 - When `packages/gedcom` starts reading a GEDCOM tag, update its status in
   `docs/gedcom-support.md`.
 - Everything is ESM: in `apps/api` and `packages/gedcom`, relative imports end in `.js`.

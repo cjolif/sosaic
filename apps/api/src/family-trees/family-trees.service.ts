@@ -1,5 +1,6 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { type FamilyTree, GedcomParseError, parseFamilyTree } from '@sosaic/gedcom';
+import type { FamilyTree } from '@sosaic/gedcom';
+import { GedcomParseError, parseFamilyTree } from '@sosaic/gedcom/parser';
 
 @Injectable()
 export class FamilyTreesService {
