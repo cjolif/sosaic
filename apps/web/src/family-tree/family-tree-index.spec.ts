@@ -6,6 +6,7 @@ const individual = (id: string, links: Partial<Individual> = {}): Individual => 
   id,
   name: { full: id },
   sex: 'U',
+  events: [],
   notes: [],
   childInFamilies: [],
   spouseInFamilyIds: [],
@@ -26,8 +27,14 @@ const familyTree: FamilyTree = {
     individual('@ADOPTIVE_MOTHER@', { spouseInFamilyIds: ['@F2@'] }),
   ],
   families: [
-    { id: '@F1@', husbandId: '@FATHER@', wifeId: '@MOTHER@', childIds: ['@CHILD@', '@GHOST@'] },
-    { id: '@F2@', wifeId: '@ADOPTIVE_MOTHER@', childIds: ['@CHILD@'] },
+    {
+      id: '@F1@',
+      husbandId: '@FATHER@',
+      wifeId: '@MOTHER@',
+      childIds: ['@CHILD@', '@GHOST@'],
+      events: [],
+    },
+    { id: '@F2@', wifeId: '@ADOPTIVE_MOTHER@', childIds: ['@CHILD@'], events: [] },
   ],
 };
 

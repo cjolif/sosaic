@@ -23,14 +23,20 @@ describe('parseFamilyTree', () => {
       id: '@I1@',
       name: { full: 'Jean Martin', given: 'Jean', surname: 'Martin' },
       sex: 'M',
-      birth: {
-        date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
-        place: 'Lyon, Rhône, France',
-      },
-      death: {
-        date: { kind: 'exact', text: '3 JAN 1960', date: { year: 1960, month: 1, day: 3 } },
-        place: 'Paris, France',
-      },
+      events: [
+        {
+          type: 'birth',
+          date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
+          place: 'Lyon, Rhône, France',
+        },
+        {
+          type: 'death',
+          date: { kind: 'exact', text: '3 JAN 1960', date: { year: 1960, month: 1, day: 3 } },
+          place: 'Paris, France',
+        },
+        { type: 'burial', place: 'Paris, France' },
+        { type: 'occupation', description: 'Printer', place: 'Lyon, Rhône, France' },
+      ],
       notes: ['Worked as a printer\nin Lyon before moving to Paris.'],
       childInFamilies: [],
       spouseInFamilyIds: ['@F1@'],
@@ -44,10 +50,13 @@ describe('parseFamilyTree', () => {
         husbandId: '@I1@',
         wifeId: '@I2@',
         childIds: ['@I3@'],
-        marriage: {
-          date: { kind: 'exact', text: '20 JUN 1919', date: { year: 1919, month: 6, day: 20 } },
-          place: 'Paris, France',
-        },
+        events: [
+          {
+            type: 'marriage',
+            date: { kind: 'exact', text: '20 JUN 1919', date: { year: 1919, month: 6, day: 20 } },
+            place: 'Paris, France',
+          },
+        ],
       },
     ]);
   });
@@ -75,7 +84,62 @@ describe('parseFamilyTree', () => {
   it('interprets the dates of life events', () => {
     const elise = parseFamilyTree(sample).individuals.find(({ id }) => id === '@I2@');
 
-    expect(elise?.birth?.date).toEqual({ kind: 'about', text: 'ABT 1895', date: { year: 1895 } });
+    expect(elise?.events[0]?.date).toEqual({
+      kind: 'about',
+      text: 'ABT 1895',
+      date: { year: 1895 },
+    });
+  });
+
+  describe('life events', () => {
+    const eventsOf = (...lines: string[]) =>
+      parseFamilyTree(gedcom('0 @I1@ INDI', ...lines)).individuals[0]?.events;
+
+    it.each([
+      ['BIRT', 'birth'],
+      ['BAPM', 'baptism'],
+      ['CHR', 'christening'],
+      ['DEAT', 'death'],
+      ['BURI', 'burial'],
+    ])('reads %s as %s', (tag, type) => {
+      expect(eventsOf(`1 ${tag}`, '2 DATE 1900', '2 PLAC Nantes')).toEqual([
+        { type, date: { kind: 'exact', text: '1900', date: { year: 1900 } }, place: 'Nantes' },
+      ]);
+    });
+
+    it('reads occupations with their description', () => {
+      expect(eventsOf('1 OCCU Baker', '2 DATE FROM 1920 TO 1935')).toEqual([
+        {
+          type: 'occupation',
+          description: 'Baker',
+          date: {
+            kind: 'fromTo',
+            text: 'FROM 1920 TO 1935',
+            start: { year: 1920 },
+            end: { year: 1935 },
+          },
+        },
+      ]);
+    });
+
+    it('reads residences, with or without description', () => {
+      expect(eventsOf('1 RESI 12 rue des Lilas', '1 RESI', '2 PLAC Nantes')).toEqual([
+        { type: 'residence', description: '12 rue des Lilas' },
+        { type: 'residence', place: 'Nantes' },
+      ]);
+    });
+
+    it('ignores the Y value confirming that an event happened', () => {
+      expect(eventsOf('1 DEAT Y')).toEqual([{ type: 'death' }]);
+    });
+
+    it('keeps every occurrence in document order', () => {
+      expect(
+        eventsOf('1 OCCU Farmer', '1 BIRT', '1 OCCU Baker', '1 EDUC School')?.map(
+          (event) => event.description ?? event.type,
+        ),
+      ).toEqual(['Farmer', 'birth', 'Baker']);
+    });
   });
 
   describe('filiation', () => {

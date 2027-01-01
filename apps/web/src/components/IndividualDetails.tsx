@@ -1,4 +1,4 @@
-import type { Filiation, Individual, LifeEvent } from '@sosaic/gedcom';
+import type { Filiation, Individual, LifeEvent, LifeEventType } from '@sosaic/gedcom';
 import type { Relatives } from '../family-tree/family-tree-index';
 import styles from './IndividualDetails.module.css';
 
@@ -13,6 +13,17 @@ const SEX_LABELS: Record<Individual['sex'], string> = {
   F: 'Female',
   X: 'Other',
   U: 'Unknown',
+};
+
+const EVENT_LABELS: Record<LifeEventType, string> = {
+  birth: 'Birth',
+  baptism: 'Baptism',
+  christening: 'Christening',
+  death: 'Death',
+  burial: 'Burial',
+  occupation: 'Occupation',
+  residence: 'Residence',
+  marriage: 'Marriage',
 };
 
 /** Qualifier shown after a parent's name; birth parents need none. */
@@ -30,9 +41,10 @@ interface Relative {
   readonly qualifier?: string | undefined;
 }
 
-function formatEvent(event: LifeEvent | undefined): string | undefined {
-  const parts = [event?.date?.text, event?.place].filter(Boolean);
-  return parts.length > 0 ? parts.join(', ') : undefined;
+function formatEvent(event: LifeEvent): string {
+  const parts = [event.description, event.date?.text, event.place].filter(Boolean);
+  // GEDCOM can record that an event happened without any detail ("1 DEAT Y").
+  return parts.length > 0 ? parts.join(', ') : 'Yes';
 }
 
 function RelativeList({
@@ -71,24 +83,25 @@ function RelativeList({
 }
 
 export function IndividualDetails({ individual, relatives, onSelect }: IndividualDetailsProps) {
-  const facts: [string, string | undefined][] = [
+  const facts: [string, string][] = [
     ['Sex', SEX_LABELS[individual.sex]],
-    ['Birth', formatEvent(individual.birth)],
-    ['Death', formatEvent(individual.death)],
+    ...individual.events.map((event): [string, string] => [
+      EVENT_LABELS[event.type],
+      formatEvent(event),
+    ]),
   ];
 
   return (
     <article className={styles.details} aria-labelledby="individual-heading">
       <h2 id="individual-heading">{individual.name.full}</h2>
       <dl className={styles.facts}>
-        {facts.map(([label, value]) =>
-          value === undefined ? null : (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ),
-        )}
+        {facts.map(([label, value], index) => (
+          // Facts have no identity: several residences can share label and value.
+          <div key={index}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
       </dl>
       <RelativeList
         title="Parents"

@@ -8,6 +8,7 @@ export type {
   GedcomHeader,
   Individual,
   LifeEvent,
+  LifeEventType,
   PersonalName,
   Sex,
 } from './family-tree.js';

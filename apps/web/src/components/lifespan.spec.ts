@@ -1,16 +1,15 @@
-import type { EventDate, Individual } from '@sosaic/gedcom';
+import type { EventDate, Individual, LifeEvent } from '@sosaic/gedcom';
 import { describe, expect, it } from 'vitest';
 import { lifespan, yearLabel } from './lifespan';
 
-const individual = (dates: { birth?: EventDate; death?: EventDate }): Individual => ({
+const individual = (...events: LifeEvent[]): Individual => ({
   id: '@I1@',
   name: { full: 'Jean Martin' },
   sex: 'M',
+  events,
   notes: [],
   childInFamilies: [],
   spouseInFamilyIds: [],
-  ...(dates.birth && { birth: { date: dates.birth } }),
-  ...(dates.death && { death: { date: dates.death } }),
 });
 
 const exact = (year: number): EventDate => ({ kind: 'exact', text: String(year), date: { year } });
@@ -46,18 +45,58 @@ describe('yearLabel', () => {
 
 describe('lifespan', () => {
   it('shows birth and death years', () => {
-    expect(lifespan(individual({ birth: exact(1890), death: exact(1960) }))).toBe('1890 – 1960');
+    expect(
+      lifespan(
+        individual({ type: 'birth', date: exact(1890) }, { type: 'death', date: exact(1960) }),
+      ),
+    ).toBe('1890 – 1960');
   });
 
   it('leaves the death open when unknown', () => {
-    expect(lifespan(individual({ birth: exact(1890) }))).toBe('1890 –');
+    expect(lifespan(individual({ type: 'birth', date: exact(1890) }))).toBe('1890 –');
   });
 
   it('marks an unknown birth', () => {
-    expect(lifespan(individual({ death: exact(1960) }))).toBe('? – 1960');
+    expect(lifespan(individual({ type: 'death', date: exact(1960) }))).toBe('? – 1960');
   });
 
   it('is empty without dates', () => {
-    expect(lifespan(individual({}))).toBe('');
+    expect(lifespan(individual({ type: 'birth' }, { type: 'occupation', date: exact(1920) }))).toBe(
+      '',
+    );
+  });
+
+  it('falls back to the baptism, then the christening, when the birth date is unknown', () => {
+    expect(
+      lifespan(
+        individual(
+          { type: 'birth', place: 'Lyon' },
+          { type: 'christening', date: exact(1891) },
+          { type: 'baptism', date: exact(1890) },
+        ),
+      ),
+    ).toBe('bp. 1890 –');
+    expect(lifespan(individual({ type: 'christening', date: exact(1891) }))).toBe('chr. 1891 –');
+  });
+
+  it('falls back to the burial when the death date is unknown', () => {
+    expect(
+      lifespan(
+        individual({ type: 'birth', date: exact(1890) }, { type: 'burial', date: exact(1960) }),
+      ),
+    ).toBe('1890 – bur. 1960');
+  });
+
+  it('prefers the birth and death over their substitutes', () => {
+    expect(
+      lifespan(
+        individual(
+          { type: 'baptism', date: exact(1890) },
+          { type: 'birth', date: exact(1889) },
+          { type: 'burial', date: exact(1960) },
+          { type: 'death', date: exact(1959) },
+        ),
+      ),
+    ).toBe('1889 – 1959');
   });
 });

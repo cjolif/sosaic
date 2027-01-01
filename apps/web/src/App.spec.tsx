@@ -11,11 +11,16 @@ const familyTree: FamilyTree = {
       id: '@I1@',
       name: { full: 'Jean Martin', given: 'Jean', surname: 'Martin' },
       sex: 'M',
-      birth: {
-        date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
-        place: 'Lyon',
-      },
-      notes: ['Printer'],
+      events: [
+        {
+          type: 'birth',
+          date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
+          place: 'Lyon',
+        },
+        { type: 'occupation', description: 'Printer', place: 'Lyon' },
+        { type: 'burial', place: 'Paris' },
+      ],
+      notes: ['Moved to Paris in 1930'],
       childInFamilies: [],
       spouseInFamilyIds: ['@F1@'],
     },
@@ -23,12 +28,13 @@ const familyTree: FamilyTree = {
       id: '@I2@',
       name: { full: 'Paul Martin', given: 'Paul', surname: 'Martin' },
       sex: 'M',
+      events: [{ type: 'death' }],
       notes: [],
       childInFamilies: [{ familyId: '@F1@', filiation: 'adopted' }],
       spouseInFamilyIds: [],
     },
   ],
-  families: [{ id: '@F1@', husbandId: '@I1@', childIds: ['@I2@'] }],
+  families: [{ id: '@F1@', husbandId: '@I1@', childIds: ['@I2@'], events: [] }],
 };
 
 const gedcomFile = new File(['0 HEAD'], 'tree.ged');
@@ -55,12 +61,15 @@ describe('App', () => {
     const details = screen.getByRole('article');
     expect(within(details).getByRole('heading', { name: 'Paul Martin' })).toBeInTheDocument();
     expect(within(details).getByText('(adoptive)')).toBeInTheDocument();
+    expect(within(details).getByText('Death').nextElementSibling).toHaveTextContent('Yes');
 
     await user.click(within(details).getByRole('button', { name: 'Jean Martin' }));
 
     expect(within(details).getByRole('heading', { name: 'Jean Martin' })).toBeInTheDocument();
     expect(within(details).getByText('12 MAR 1890, Lyon')).toBeInTheDocument();
-    expect(within(details).getByText('Printer')).toBeInTheDocument();
+    expect(within(details).getByText('Printer, Lyon')).toBeInTheDocument();
+    expect(within(details).getByText('Burial')).toBeInTheDocument();
+    expect(within(details).getByText('Moved to Paris in 1930')).toBeInTheDocument();
   });
 
   it('filters individuals by name', async () => {

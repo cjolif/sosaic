@@ -70,14 +70,18 @@ accented characters.
 ### Life events
 
 Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOTE`, `SOUR` and
-`OBJE`. Sosaic reads only `DATE` (see [Dates](#dates)) and `PLAC` (as a single string).
+`OBJE`. Sosaic reads only `DATE` (see [Dates](#dates)) and `PLAC` (as a single string); the
+other details have their own items in the [implementation priorities](#implementation-priorities).
+✅ means the event is read, every occurrence, in the order of the file. An event recorded without
+detail (`1 DEAT Y`) is kept.
 
 | Tag                                            | Event                                   | Status |
 | ---------------------------------------------- | --------------------------------------- | ------ |
-| `BIRT`                                         | Birth                                   | 🟡     |
-| `DEAT`                                         | Death                                   | 🟡     |
-| `CHR`, `BAPM`                                  | Christening, baptism                    | ❌     |
-| `BURI`, `CREM`                                 | Burial, cremation                       | ❌     |
+| `BIRT`                                         | Birth                                   | ✅     |
+| `DEAT`                                         | Death                                   | ✅     |
+| `CHR`, `BAPM`                                  | Christening, baptism                    | ✅     |
+| `BURI`                                         | Burial                                  | ✅     |
+| `CREM`                                         | Cremation                               | ❌     |
 | `ADOP`                                         | Adoption                                | ❌     |
 | `BARM`, `BASM`, `BLES`, `CONF`, `FCOM`, `ORDN` | Religious events                        | ❌     |
 | `NATU`, `EMIG`, `IMMI`                         | Naturalization, emigration, immigration | ❌     |
@@ -88,10 +92,13 @@ Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOT
 
 ### Attributes
 
+Attributes are read as life events whose line value is their description, e.g. the occupation
+`1 OCCU Printer`.
+
 | Tag                           | Meaning                                            | Status |
 | ----------------------------- | -------------------------------------------------- | ------ |
-| `OCCU`                        | Occupation                                         | ❌     |
-| `RESI`                        | Residence                                          | ❌     |
+| `OCCU`                        | Occupation                                         | ✅     |
+| `RESI`                        | Residence                                          | ✅     |
 | `EDUC`                        | Education                                          | ❌     |
 | `RELI`                        | Religion                                           | ❌     |
 | `NATI`                        | Nationality                                        | ❌     |
@@ -131,7 +138,7 @@ Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOT
 | `HUSB`, `WIFE`                         | Partners                             | ✅     |
 | `CHIL`                                 | Children                             | ✅     |
 | `NCHI`                                 | Number of children                   | ❌     |
-| `MARR`                                 | Marriage                             | 🟡     |
+| `MARR`                                 | Marriage                             | ✅     |
 | `DIV`, `DIVF`, `ANUL`                  | Divorce, divorce filed, annulment    | ❌     |
 | `ENGA`                                 | Engagement                           | ❌     |
 | `MARB`, `MARC`, `MARL`, `MARS`         | Banns, contract, licence, settlement | ❌     |
@@ -174,84 +181,79 @@ used to compute ages.
 One item per priority, highest first, ordered by value for people browsing their family tree
 relative to the effort.
 
-1. Baptism (`BAPM`)
-2. Christening (`CHR`)
-3. Burial (`BURI`)
-4. Occupation (`OCCU`)
-5. Sosa numbers (ahnentafel) from a chosen root individual
-6. Residence (`RESI`)
-7. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
-8. Source records (`SOUR` record: title, author, publication)
-9. Source citations on life events (`SOUR` with `PAGE`)
-10. Source citations on individuals and families
-11. Repositories (`REPO`)
-12. Citation quality (`QUAY`)
-13. Notes on life events
-14. Divorce (`DIV`)
-15. Privacy restrictions (`RESN`)
-16. Address of an event (`ADDR`)
-17. French Republican calendar (`@#DFRENCH R@`)
-18. Age at an event (`AGE`)
-19. Title of nobility (`TITL`)
-20. Surname prefix (`SPFX`: de, van)
-21. Name prefix (`NPFX`: Dr.)
-22. Name suffix (`NSFX`: Jr.)
-23. Nickname (`NICK`)
-24. Cremation (`CREM`)
-25. Adoption event (`ADOP`)
-26. Custom event (`EVEN` with `TYPE`)
-27. Custom attribute (`FACT` with `TYPE`)
-28. Engagement (`ENGA`)
-29. Marriage banns (`MARB`)
-30. Marriage contract (`MARC`)
-31. Emigration (`EMIG`)
-32. Immigration (`IMMI`)
-33. Naturalization (`NATU`)
-34. Census (`CENS`)
-35. Cause of an event (`CAUS`), e.g. cause of death
-36. Religion (`RELI`)
-37. Education (`EDUC`)
-38. Nationality (`NATI`)
-39. Will (`WILL`)
-40. Probate (`PROB`)
-41. Confirmation (`CONF`)
-42. First communion (`FCOM`)
-43. Ordination (`ORDN`)
-44. Bar mitzvah (`BARM`)
-45. Bat mitzvah (`BASM`)
-46. Blessing (`BLES`)
-47. Graduation (`GRAD`)
-48. Retirement (`RETI`)
-49. Annulment (`ANUL`)
-50. Divorce filed (`DIVF`)
-51. Marriage licence (`MARL`)
-52. Marriage settlement (`MARS`)
-53. Dual years (`11 FEB 1750/51`)
-54. Date phrases (`INT 1900 (…)`, `(…)`)
-55. `@@` escaping in values
-56. Multimedia links (`OBJE`)
-57. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
-58. Associates (`ASSO` with `RELA`): godparents, witnesses
-59. Aliases (`ALIA`)
-60. Physical description (`DSCR`)
-61. Number of children (`NCHI`)
-62. Number of marriages (`NMR`)
-63. Possessions (`PROP`)
-64. Caste (`CAST`)
-65. Identification number (`IDNO`)
-66. Social security number (`SSN`)
-67. Phonetic name (`FONE`)
-68. Romanized name (`ROMN`)
-69. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
-70. Export date (`HEAD` / `DATE`)
-71. File language (`HEAD` / `LANG`)
-72. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
-73. Submitter (`SUBM`)
-74. Last change date (`CHAN`)
-75. Unique identifiers (`UID`, `_UID`)
-76. Record identifiers (`REFN`, `RIN`)
-77. Married surname custom tag (`_MARNM`)
-78. UTF-16 files
-79. ANSEL character encoding
-80. Julian calendar (`@#DJULIAN@`)
-81. Hebrew calendar (`@#DHEBREW@`)
+1. Sosa numbers (ahnentafel) from a chosen root individual
+2. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
+3. Source records (`SOUR` record: title, author, publication)
+4. Source citations on life events (`SOUR` with `PAGE`)
+5. Source citations on individuals and families
+6. Repositories (`REPO`)
+7. Citation quality (`QUAY`)
+8. Notes on life events
+9. Divorce (`DIV`)
+10. Privacy restrictions (`RESN`)
+11. Address of an event (`ADDR`)
+12. French Republican calendar (`@#DFRENCH R@`)
+13. Age at an event (`AGE`)
+14. Title of nobility (`TITL`)
+15. Surname prefix (`SPFX`: de, van)
+16. Name prefix (`NPFX`: Dr.)
+17. Name suffix (`NSFX`: Jr.)
+18. Nickname (`NICK`)
+19. Cremation (`CREM`)
+20. Adoption event (`ADOP`)
+21. Custom event (`EVEN` with `TYPE`)
+22. Custom attribute (`FACT` with `TYPE`)
+23. Engagement (`ENGA`)
+24. Marriage banns (`MARB`)
+25. Marriage contract (`MARC`)
+26. Emigration (`EMIG`)
+27. Immigration (`IMMI`)
+28. Naturalization (`NATU`)
+29. Census (`CENS`)
+30. Cause of an event (`CAUS`), e.g. cause of death
+31. Religion (`RELI`)
+32. Education (`EDUC`)
+33. Nationality (`NATI`)
+34. Will (`WILL`)
+35. Probate (`PROB`)
+36. Confirmation (`CONF`)
+37. First communion (`FCOM`)
+38. Ordination (`ORDN`)
+39. Bar mitzvah (`BARM`)
+40. Bat mitzvah (`BASM`)
+41. Blessing (`BLES`)
+42. Graduation (`GRAD`)
+43. Retirement (`RETI`)
+44. Annulment (`ANUL`)
+45. Divorce filed (`DIVF`)
+46. Marriage licence (`MARL`)
+47. Marriage settlement (`MARS`)
+48. Dual years (`11 FEB 1750/51`)
+49. Date phrases (`INT 1900 (…)`, `(…)`)
+50. `@@` escaping in values
+51. Multimedia links (`OBJE`)
+52. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
+53. Associates (`ASSO` with `RELA`): godparents, witnesses
+54. Aliases (`ALIA`)
+55. Physical description (`DSCR`)
+56. Number of children (`NCHI`)
+57. Number of marriages (`NMR`)
+58. Possessions (`PROP`)
+59. Caste (`CAST`)
+60. Identification number (`IDNO`)
+61. Social security number (`SSN`)
+62. Phonetic name (`FONE`)
+63. Romanized name (`ROMN`)
+64. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
+65. Export date (`HEAD` / `DATE`)
+66. File language (`HEAD` / `LANG`)
+67. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
+68. Submitter (`SUBM`)
+69. Last change date (`CHAN`)
+70. Unique identifiers (`UID`, `_UID`)
+71. Record identifiers (`REFN`, `RIN`)
+72. Married surname custom tag (`_MARNM`)
+73. UTF-16 files
+74. ANSEL character encoding
+75. Julian calendar (`@#DJULIAN@`)
+76. Hebrew calendar (`@#DHEBREW@`)

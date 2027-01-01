@@ -1,4 +1,4 @@
-import type { EventDate, Individual } from '@sosaic/gedcom';
+import type { EventDate, Individual, LifeEventType } from '@sosaic/gedcom';
 
 /** Year-level label of an event date, e.g. "1890", "c. 1895", "1900–1910". */
 export function yearLabel(date: EventDate): string {
@@ -27,12 +27,39 @@ export function yearLabel(date: EventDate): string {
   }
 }
 
-/** Short "birth – death" label, e.g. "1890 – 1960" or "c. 1895 – ". */
-export function lifespan({ birth, death }: Individual): string {
-  if (!birth?.date && !death?.date) {
+/**
+ * Event types giving each end of a lifespan, best first, with the prefix marking a substitute.
+ * Parish registers often record only the baptism and the burial.
+ */
+const BIRTH_EVENTS: readonly [LifeEventType, string][] = [
+  ['birth', ''],
+  ['baptism', 'bp. '],
+  ['christening', 'chr. '],
+];
+const DEATH_EVENTS: readonly [LifeEventType, string][] = [
+  ['death', ''],
+  ['burial', 'bur. '],
+];
+
+function endLabel(
+  { events }: Individual,
+  candidates: readonly [LifeEventType, string][],
+): string | undefined {
+  for (const [type, prefix] of candidates) {
+    const date = events.find((event) => event.type === type && event.date)?.date;
+    if (date) {
+      return `${prefix}${yearLabel(date)}`;
+    }
+  }
+  return undefined;
+}
+
+/** Short "birth – death" label, e.g. "1890 – 1960", "c. 1895 –" or "bp. 1890 – bur. 1960". */
+export function lifespan(individual: Individual): string {
+  const birth = endLabel(individual, BIRTH_EVENTS);
+  const death = endLabel(individual, DEATH_EVENTS);
+  if (birth === undefined && death === undefined) {
     return '';
   }
-  const birthLabel = birth?.date ? yearLabel(birth.date) : '?';
-  const deathLabel = death?.date ? yearLabel(death.date) : '';
-  return `${birthLabel} – ${deathLabel}`.trim();
+  return `${birth ?? '?'} – ${death ?? ''}`.trim();
 }

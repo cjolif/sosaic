@@ -28,9 +28,22 @@ export type EventDate =
     }
   | { readonly kind: 'unparsed'; readonly text: string };
 
+export type LifeEventType =
+  | 'birth'
+  | 'baptism'
+  | 'christening'
+  | 'death'
+  | 'burial'
+  | 'occupation'
+  | 'residence'
+  | 'marriage';
+
 export interface LifeEvent {
+  readonly type: LifeEventType;
   readonly date?: EventDate;
   readonly place?: string;
+  /** What the event is about when its type is not enough, e.g. the occupation ("Printer"). */
+  readonly description?: string;
 }
 
 export interface PersonalName {
@@ -54,8 +67,8 @@ export interface Individual {
   readonly id: string;
   readonly name: PersonalName;
   readonly sex: Sex;
-  readonly birth?: LifeEvent;
-  readonly death?: LifeEvent;
+  /** In the order of the GEDCOM file. */
+  readonly events: readonly LifeEvent[];
   readonly notes: readonly string[];
   /** Families in which the individual is a child (FAMC). */
   readonly childInFamilies: readonly ChildInFamily[];
@@ -68,7 +81,8 @@ export interface Family {
   readonly husbandId?: string;
   readonly wifeId?: string;
   readonly childIds: readonly string[];
-  readonly marriage?: LifeEvent;
+  /** In the order of the GEDCOM file. */
+  readonly events: readonly LifeEvent[];
 }
 
 export interface GedcomHeader {

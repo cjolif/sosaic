@@ -16,6 +16,10 @@
 1 DEAT
 2 DATE 3 JAN 1960
 2 PLAC Paris, France
+1 BURI
+2 PLAC Paris, France
+1 OCCU Printer
+2 PLAC Lyon, Rhône, France
 1 FAMS @F1@
 1 NOTE Worked as a printer
 2 CONT in Lyon before moving
@@ -25,6 +29,9 @@
 1 SEX F
 1 BIRT
 2 DATE ABT 1895
+1 BAPM
+2 DATE 14 APR 1895
+2 PLAC Nantes, France
 1 FAMS @F1@
 0 @I3@ INDI
 1 NAME Paul /Martin/

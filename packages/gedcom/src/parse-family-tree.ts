@@ -6,6 +6,7 @@ import type {
   GedcomHeader,
   Individual,
   LifeEvent,
+  LifeEventType,
   PersonalName,
   Sex,
 } from './family-tree.js';
@@ -69,11 +70,37 @@ function optional<K extends string, V>(key: K, value: V | undefined): Partial<Re
   return value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 }
 
-function toLifeEvent(node: GedcomStructure | undefined): LifeEvent | undefined {
-  if (!node) {
-    return undefined;
-  }
+const INDIVIDUAL_EVENT_TYPES: Readonly<Record<string, LifeEventType>> = {
+  BIRT: 'birth',
+  BAPM: 'baptism',
+  CHR: 'christening',
+  DEAT: 'death',
+  BURI: 'burial',
+  OCCU: 'occupation',
+  RESI: 'residence',
+};
+
+const FAMILY_EVENT_TYPES: Readonly<Record<string, LifeEventType>> = {
+  MARR: 'marriage',
+};
+
+/** Tags whose line value describes the event; other events may carry "Y", meaning it happened. */
+const DESCRIBED_EVENT_TAGS = new Set(['OCCU', 'RESI']);
+
+function toLifeEvents(
+  node: GedcomStructure,
+  types: Readonly<Record<string, LifeEventType>>,
+): LifeEvent[] {
+  return node.children.flatMap((event) => {
+    const type = types[event.tag];
+    return type === undefined ? [] : [toLifeEvent(event, type)];
+  });
+}
+
+function toLifeEvent(node: GedcomStructure, type: LifeEventType): LifeEvent {
   return {
+    type,
+    ...optional('description', DESCRIBED_EVENT_TAGS.has(node.tag) ? node.value : undefined),
     ...optional('date', mapOptional(childValue(node, 'DATE'), parseEventDate)),
     ...optional('place', childValue(node, 'PLAC')),
   };
@@ -129,8 +156,7 @@ function toIndividual(
     id: node.xref,
     name: toPersonalName(child(node, 'NAME')),
     sex: toSex(childValue(node, 'SEX')),
-    ...optional('birth', toLifeEvent(child(node, 'BIRT'))),
-    ...optional('death', toLifeEvent(child(node, 'DEAT'))),
+    events: toLifeEvents(node, INDIVIDUAL_EVENT_TYPES),
     notes: toNotes(node, sharedNotes),
     childInFamilies: toChildInFamilies(node),
     spouseInFamilyIds: childPointers(node, 'FAMS'),
@@ -143,7 +169,7 @@ function toFamily(node: GedcomStructure & { xref: string }): Family {
     ...optional('husbandId', childPointer(node, 'HUSB')),
     ...optional('wifeId', childPointer(node, 'WIFE')),
     childIds: childPointers(node, 'CHIL'),
-    ...optional('marriage', toLifeEvent(child(node, 'MARR'))),
+    events: toLifeEvents(node, FAMILY_EVENT_TYPES),
   };
 }
 
