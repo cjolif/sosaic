@@ -116,6 +116,56 @@ export function computeSosaNumbers(familyTree: FamilyTree, rootId: string): Sosa
   return numbers;
 }
 
+/** Where the lines of descent of a root individual meet (pedigree collapse). */
+export interface PedigreeCollapse {
+  /** Ancestors with at least two children among the ancestors of the root: lines meet there. */
+  readonly meetingPointIds: ReadonlySet<string>;
+  /**
+   * The meeting points and the individuals on the lines linking them to the root, the root
+   * included. Empty when the root descends from every ancestor through a single line.
+   */
+  readonly individualIds: ReadonlySet<string>;
+}
+
+/**
+ * Finds the ancestors a root individual descends from through several lines, and these lines.
+ * The ancestors of a meeting point are reached through several lines too, but only through that
+ * meeting point: they are not meeting points themselves, unless another line reaches them.
+ */
+export function findPedigreeCollapse(familyTree: FamilyTree, rootId: string): PedigreeCollapse {
+  if (!familyTree.individuals.some(({ id }) => id === rootId)) {
+    return { meetingPointIds: new Set(), individualIds: new Set() };
+  }
+  const parents = birthParentsById(familyTree);
+  withoutLoops(rootId, parents);
+
+  // The set grows while it is iterated.
+  const lineage = new Set([rootId]);
+  for (const id of lineage) {
+    for (const parentId of parentIds(parents.get(id))) {
+      lineage.add(parentId);
+    }
+  }
+
+  const childIdsOf = new Map<string, string[]>();
+  for (const id of lineage) {
+    for (const parentId of parentIds(parents.get(id))) {
+      childIdsOf.set(parentId, [...(childIdsOf.get(parentId) ?? []), id]);
+    }
+  }
+
+  const meetingPointIds = new Set(
+    [...childIdsOf].flatMap(([id, childIds]) => (childIds.length > 1 ? [id] : [])),
+  );
+  const individualIds = new Set(meetingPointIds);
+  for (const id of individualIds) {
+    for (const childId of childIdsOf.get(id) ?? []) {
+      individualIds.add(childId);
+    }
+  }
+  return { meetingPointIds, individualIds };
+}
+
 /** Generation of a Sosa number: 1 for the root, 2 for the parents, 3 for the grandparents… */
 export function sosaGeneration(sosa: bigint): number {
   return sosa.toString(2).length;
