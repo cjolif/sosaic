@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Only install versions published at least one day ago to limit exposure to compromised releases.
+minimumReleaseAge: 1440
+
+allowBuilds:
+  '@swc/core': true
+
+# Security fixes for transitive dependencies pinned by upstream packages. Remove once upstream catches up.
+overrides:
+  '@nestjs/cli>minimatch': ^11.0.25
