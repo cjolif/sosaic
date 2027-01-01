@@ -35,6 +35,7 @@ describe('GenerationView', () => {
       'Generation 3',
     ]);
     expect(screen.getByRole('button', { name: 'child' })).toBeInTheDocument();
+    expect(screen.getByText('5 / 5 individuals')).toBeInTheDocument();
   });
 
   it('explains the links', () => {
@@ -137,6 +138,7 @@ describe('GenerationView', () => {
         expect(names()).toEqual(['child', 'father']);
         expect(onSelect).toHaveBeenCalledWith('father');
         expect(screen.getByText('Descendants of father')).toBeInTheDocument();
+        expect(screen.getByText('2 / 5 individuals')).toBeInTheDocument();
         expect(screen.getAllByRole('heading').map(({ textContent }) => textContent)).toEqual([
           'Generation 1',
           'Generation 2',
@@ -218,6 +220,7 @@ describe('GenerationView', () => {
         'root',
       ]);
       expect(onSelect).toHaveBeenCalledWith('root');
+      expect(screen.getByText('7 / 10 individuals')).toBeInTheDocument();
     });
 
     it('shows everyone again with the M key, the Escape key or the button', async () => {

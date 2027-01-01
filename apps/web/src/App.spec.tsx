@@ -126,6 +126,7 @@ describe('App', () => {
     await user.type(await screen.findByRole('searchbox'), 'paul');
 
     expect(listItem('Paul Martin')).toBeInTheDocument();
+    expect(screen.getByText('1 / 2 individuals')).toBeInTheDocument();
     expect(
       within(individualList()).queryByRole('button', { name: /Jean Martin/ }),
     ).not.toBeInTheDocument();
@@ -195,6 +196,7 @@ describe('App', () => {
         expect.stringContaining('Louis Petit'),
         expect.stringContaining('Rose Petit'),
       ]);
+      expect(screen.getByText('3 / 4 individuals')).toBeInTheDocument();
     });
 
     it('goes back to the default Sosa root when a file is opened again', async () => {
