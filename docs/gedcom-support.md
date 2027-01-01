@@ -70,7 +70,7 @@ accented characters.
 ### Life events
 
 Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOTE`, `SOUR` and
-`OBJE`. Sosaic reads only `DATE` (as raw text) and `PLAC` (as a single string).
+`OBJE`. Sosaic reads only `DATE` (see [Dates](#dates)) and `PLAC` (as a single string).
 
 | Tag                                            | Event                                   | Status |
 | ---------------------------------------------- | --------------------------------------- | ------ |
@@ -142,16 +142,20 @@ Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOT
 
 | Form                   | Example                                     | Status |
 | ---------------------- | ------------------------------------------- | ------ |
-| Exact, partial         | `12 MAR 1890`, `MAR 1890`, `1890`           | 🟡     |
-| Approximate            | `ABT 1895`, `CAL 1895`, `EST 1895`          | 🟡     |
-| Before, after, between | `BEF 1900`, `AFT 1900`, `BET 1900 AND 1910` | 🟡     |
-| Period                 | `FROM 1900 TO 1910`                         | 🟡     |
+| Exact, partial         | `12 MAR 1890`, `MAR 1890`, `1890`           | ✅     |
+| Approximate            | `ABT 1895`, `CAL 1895`, `EST 1895`          | ✅     |
+| Before, after, between | `BEF 1900`, `AFT 1900`, `BET 1900 AND 1910` | ✅     |
+| Period                 | `FROM 1900 TO 1910`, `FROM 1900`, `TO 1910` | ✅     |
 | Dual year              | `11 FEB 1750/51`                            | 🟡     |
 | Date phrase            | `(about the war)`, `INT 1900 (…)`           | 🟡     |
 | Other calendars        | `@#DJULIAN@`, `@#DFRENCH R@`, `@#DHEBREW@`  | 🟡     |
 
-🟡 for every form: dates are kept and displayed as written, never interpreted, so they cannot be
-sorted, compared or used to compute ages.
+✅ dates are interpreted into day, month and year of the Gregorian calendar, keeping the text as
+written for display. Month names are case-insensitive and the explicit `@#DGREGORIAN@` escape is
+accepted. Invalid dates, such as `31 APR 1890` or `29 FEB 1900`, are kept as text.
+
+🟡 dates are kept and displayed as written, but not interpreted: they cannot be sorted, compared or
+used to compute ages.
 
 ## File level
 
@@ -170,90 +174,85 @@ sorted, compared or used to compute ages.
 One item per priority, highest first, ordered by value for people browsing their family tree
 relative to the effort.
 
-1. Exact and partial dates (`12 MAR 1890`, `MAR 1890`, `1890`) interpreted as day, month, year
-2. Approximate dates (`ABT`, `CAL`, `EST`)
-3. Before and after dates (`BEF`, `AFT`)
-4. Date ranges (`BET … AND`)
-5. Date periods (`FROM … TO`)
-6. Filiation type (`FAMC` / `PEDI`): birth, adopted, foster
-7. Baptism (`BAPM`)
-8. Christening (`CHR`)
-9. Burial (`BURI`)
-10. Occupation (`OCCU`)
-11. Sosa numbers (ahnentafel) from a chosen root individual
-12. Residence (`RESI`)
-13. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
-14. Source records (`SOUR` record: title, author, publication)
-15. Source citations on life events (`SOUR` with `PAGE`)
-16. Source citations on individuals and families
-17. Repositories (`REPO`)
-18. Citation quality (`QUAY`)
-19. Notes on life events
-20. Divorce (`DIV`)
-21. Privacy restrictions (`RESN`)
-22. Address of an event (`ADDR`)
-23. French Republican calendar (`@#DFRENCH R@`)
-24. Age at an event (`AGE`)
-25. Title of nobility (`TITL`)
-26. Surname prefix (`SPFX`: de, van)
-27. Name prefix (`NPFX`: Dr.)
-28. Name suffix (`NSFX`: Jr.)
-29. Nickname (`NICK`)
-30. Cremation (`CREM`)
-31. Adoption event (`ADOP`)
-32. Custom event (`EVEN` with `TYPE`)
-33. Custom attribute (`FACT` with `TYPE`)
-34. Engagement (`ENGA`)
-35. Marriage banns (`MARB`)
-36. Marriage contract (`MARC`)
-37. Emigration (`EMIG`)
-38. Immigration (`IMMI`)
-39. Naturalization (`NATU`)
-40. Census (`CENS`)
-41. Cause of an event (`CAUS`), e.g. cause of death
-42. Religion (`RELI`)
-43. Education (`EDUC`)
-44. Nationality (`NATI`)
-45. Will (`WILL`)
-46. Probate (`PROB`)
-47. Confirmation (`CONF`)
-48. First communion (`FCOM`)
-49. Ordination (`ORDN`)
-50. Bar mitzvah (`BARM`)
-51. Bat mitzvah (`BASM`)
-52. Blessing (`BLES`)
-53. Graduation (`GRAD`)
-54. Retirement (`RETI`)
-55. Annulment (`ANUL`)
-56. Divorce filed (`DIVF`)
-57. Marriage licence (`MARL`)
-58. Marriage settlement (`MARS`)
-59. Dual years (`11 FEB 1750/51`)
-60. Date phrases (`INT 1900 (…)`, `(…)`)
-61. `@@` escaping in values
-62. Multimedia links (`OBJE`)
-63. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
-64. Associates (`ASSO` with `RELA`): godparents, witnesses
-65. Aliases (`ALIA`)
-66. Physical description (`DSCR`)
-67. Number of children (`NCHI`)
-68. Number of marriages (`NMR`)
-69. Possessions (`PROP`)
-70. Caste (`CAST`)
-71. Identification number (`IDNO`)
-72. Social security number (`SSN`)
-73. Phonetic name (`FONE`)
-74. Romanized name (`ROMN`)
-75. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
-76. Export date (`HEAD` / `DATE`)
-77. File language (`HEAD` / `LANG`)
-78. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
-79. Submitter (`SUBM`)
-80. Last change date (`CHAN`)
-81. Unique identifiers (`UID`, `_UID`)
-82. Record identifiers (`REFN`, `RIN`)
-83. Married surname custom tag (`_MARNM`)
-84. UTF-16 files
-85. ANSEL character encoding
-86. Julian calendar (`@#DJULIAN@`)
-87. Hebrew calendar (`@#DHEBREW@`)
+1. Filiation type (`FAMC` / `PEDI`): birth, adopted, foster
+2. Baptism (`BAPM`)
+3. Christening (`CHR`)
+4. Burial (`BURI`)
+5. Occupation (`OCCU`)
+6. Sosa numbers (ahnentafel) from a chosen root individual
+7. Residence (`RESI`)
+8. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
+9. Source records (`SOUR` record: title, author, publication)
+10. Source citations on life events (`SOUR` with `PAGE`)
+11. Source citations on individuals and families
+12. Repositories (`REPO`)
+13. Citation quality (`QUAY`)
+14. Notes on life events
+15. Divorce (`DIV`)
+16. Privacy restrictions (`RESN`)
+17. Address of an event (`ADDR`)
+18. French Republican calendar (`@#DFRENCH R@`)
+19. Age at an event (`AGE`)
+20. Title of nobility (`TITL`)
+21. Surname prefix (`SPFX`: de, van)
+22. Name prefix (`NPFX`: Dr.)
+23. Name suffix (`NSFX`: Jr.)
+24. Nickname (`NICK`)
+25. Cremation (`CREM`)
+26. Adoption event (`ADOP`)
+27. Custom event (`EVEN` with `TYPE`)
+28. Custom attribute (`FACT` with `TYPE`)
+29. Engagement (`ENGA`)
+30. Marriage banns (`MARB`)
+31. Marriage contract (`MARC`)
+32. Emigration (`EMIG`)
+33. Immigration (`IMMI`)
+34. Naturalization (`NATU`)
+35. Census (`CENS`)
+36. Cause of an event (`CAUS`), e.g. cause of death
+37. Religion (`RELI`)
+38. Education (`EDUC`)
+39. Nationality (`NATI`)
+40. Will (`WILL`)
+41. Probate (`PROB`)
+42. Confirmation (`CONF`)
+43. First communion (`FCOM`)
+44. Ordination (`ORDN`)
+45. Bar mitzvah (`BARM`)
+46. Bat mitzvah (`BASM`)
+47. Blessing (`BLES`)
+48. Graduation (`GRAD`)
+49. Retirement (`RETI`)
+50. Annulment (`ANUL`)
+51. Divorce filed (`DIVF`)
+52. Marriage licence (`MARL`)
+53. Marriage settlement (`MARS`)
+54. Dual years (`11 FEB 1750/51`)
+55. Date phrases (`INT 1900 (…)`, `(…)`)
+56. `@@` escaping in values
+57. Multimedia links (`OBJE`)
+58. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
+59. Associates (`ASSO` with `RELA`): godparents, witnesses
+60. Aliases (`ALIA`)
+61. Physical description (`DSCR`)
+62. Number of children (`NCHI`)
+63. Number of marriages (`NMR`)
+64. Possessions (`PROP`)
+65. Caste (`CAST`)
+66. Identification number (`IDNO`)
+67. Social security number (`SSN`)
+68. Phonetic name (`FONE`)
+69. Romanized name (`ROMN`)
+70. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
+71. Export date (`HEAD` / `DATE`)
+72. File language (`HEAD` / `LANG`)
+73. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
+74. Submitter (`SUBM`)
+75. Last change date (`CHAN`)
+76. Unique identifiers (`UID`, `_UID`)
+77. Record identifiers (`REFN`, `RIN`)
+78. Married surname custom tag (`_MARNM`)
+79. UTF-16 files
+80. ANSEL character encoding
+81. Julian calendar (`@#DJULIAN@`)
+82. Hebrew calendar (`@#DHEBREW@`)

@@ -8,6 +8,7 @@ import type {
   Sex,
 } from './family-tree.js';
 import { type GedcomStructure, parseGedcomRecords } from './gedcom-structure.js';
+import { parseEventDate } from './parse-event-date.js';
 
 const UNKNOWN_NAME = 'Unknown';
 
@@ -58,6 +59,10 @@ function nonEmpty(value: string | undefined): string | undefined {
   return value === '' ? undefined : value;
 }
 
+function mapOptional<T, R>(value: T | undefined, map: (value: T) => R): R | undefined {
+  return value === undefined ? undefined : map(value);
+}
+
 function optional<K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> {
   return value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 }
@@ -67,7 +72,7 @@ function toLifeEvent(node: GedcomStructure | undefined): LifeEvent | undefined {
     return undefined;
   }
   return {
-    ...optional('date', childValue(node, 'DATE')),
+    ...optional('date', mapOptional(childValue(node, 'DATE'), parseEventDate)),
     ...optional('place', childValue(node, 'PLAC')),
   };
 }

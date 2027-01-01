@@ -1,9 +1,38 @@
-import type { Individual } from '@sosaic/gedcom';
+import type { EventDate, Individual } from '@sosaic/gedcom';
 
-/** Short "birth – death" label from the GEDCOM date phrases, e.g. "1890 – 1960". */
+/** Year-level label of an event date, e.g. "1890", "c. 1895", "1900–1910". */
+export function yearLabel(date: EventDate): string {
+  switch (date.kind) {
+    case 'exact':
+      return String(date.date.year);
+    case 'about':
+    case 'calculated':
+    case 'estimated':
+      return `c. ${date.date.year}`;
+    case 'before':
+      return `bef. ${date.date.year}`;
+    case 'after':
+      return `aft. ${date.date.year}`;
+    case 'from':
+      return `from ${date.date.year}`;
+    case 'to':
+      return `to ${date.date.year}`;
+    case 'between':
+    case 'fromTo':
+      return date.start.year === date.end.year
+        ? String(date.start.year)
+        : `${date.start.year}–${date.end.year}`;
+    case 'unparsed':
+      return date.text;
+  }
+}
+
+/** Short "birth – death" label, e.g. "1890 – 1960" or "c. 1895 – ". */
 export function lifespan({ birth, death }: Individual): string {
   if (!birth?.date && !death?.date) {
     return '';
   }
-  return `${birth?.date ?? '?'} – ${death?.date ?? ''}`.trim();
+  const birthLabel = birth?.date ? yearLabel(birth.date) : '?';
+  const deathLabel = death?.date ? yearLabel(death.date) : '';
+  return `${birthLabel} – ${deathLabel}`.trim();
 }

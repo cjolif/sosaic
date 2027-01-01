@@ -23,8 +23,14 @@ describe('parseFamilyTree', () => {
       id: '@I1@',
       name: { full: 'Jean Martin', given: 'Jean', surname: 'Martin' },
       sex: 'M',
-      birth: { date: '12 MAR 1890', place: 'Lyon, Rhône, France' },
-      death: { date: '3 JAN 1960', place: 'Paris, France' },
+      birth: {
+        date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
+        place: 'Lyon, Rhône, France',
+      },
+      death: {
+        date: { kind: 'exact', text: '3 JAN 1960', date: { year: 1960, month: 1, day: 3 } },
+        place: 'Paris, France',
+      },
       notes: ['Worked as a printer\nin Lyon before moving to Paris.'],
       childInFamilyIds: [],
       spouseInFamilyIds: ['@F1@'],
@@ -38,7 +44,10 @@ describe('parseFamilyTree', () => {
         husbandId: '@I1@',
         wifeId: '@I2@',
         childIds: ['@I3@'],
-        marriage: { date: '20 JUN 1919', place: 'Paris, France' },
+        marriage: {
+          date: { kind: 'exact', text: '20 JUN 1919', date: { year: 1919, month: 6, day: 20 } },
+          place: 'Paris, France',
+        },
       },
     ]);
   });
@@ -61,6 +70,12 @@ describe('parseFamilyTree', () => {
     const [individual] = parseFamilyTree(gedcom('0 @I1@ INDI', '1 NOTE')).individuals;
 
     expect(individual?.notes).toEqual([]);
+  });
+
+  it('interprets the dates of life events', () => {
+    const elise = parseFamilyTree(sample).individuals.find(({ id }) => id === '@I2@');
+
+    expect(elise?.birth?.date).toEqual({ kind: 'about', text: 'ABT 1895', date: { year: 1895 } });
   });
 
   describe('shared notes', () => {

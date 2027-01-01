@@ -11,7 +11,10 @@ const familyTree: FamilyTree = {
       id: '@I1@',
       name: { full: 'Jean Martin', given: 'Jean', surname: 'Martin' },
       sex: 'M',
-      birth: { date: '12 MAR 1890', place: 'Lyon' },
+      birth: {
+        date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
+        place: 'Lyon',
+      },
       notes: ['Printer'],
       childInFamilyIds: [],
       spouseInFamilyIds: ['@F1@'],
@@ -45,7 +48,9 @@ describe('App', () => {
     render(<App />);
 
     await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
-    await user.click(await screen.findByRole('button', { name: /Paul Martin/ }));
+    const jean = await screen.findByRole('button', { name: /Jean Martin/ });
+    expect(within(jean).getByText('1890 –')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Paul Martin/ }));
 
     const details = screen.getByRole('article');
     expect(within(details).getByRole('heading', { name: 'Paul Martin' })).toBeInTheDocument();

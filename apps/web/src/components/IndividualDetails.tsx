@@ -16,7 +16,7 @@ const SEX_LABELS: Record<Individual['sex'], string> = {
 };
 
 function formatEvent(event: LifeEvent | undefined): string | undefined {
-  const parts = [event?.date, event?.place].filter(Boolean);
+  const parts = [event?.date?.text, event?.place].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : undefined;
 }
 

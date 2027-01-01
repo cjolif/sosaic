@@ -1,8 +1,35 @@
 export type Sex = 'M' | 'F' | 'X' | 'U';
 
+/** A day of the Gregorian calendar, possibly partial: "1890", "MAR 1890" or "12 MAR 1890". */
+export interface CalendarDate {
+  readonly year: number;
+  /** 1 to 12. */
+  readonly month?: number;
+  readonly day?: number;
+}
+
+/**
+ * When a life event happened. `text` is the date as written in the GEDCOM file; forms Sosaic does
+ * not interpret yet (dual years, date phrases, other calendars) are `unparsed`.
+ */
+export type EventDate =
+  | {
+      readonly kind:
+        'exact' | 'about' | 'calculated' | 'estimated' | 'before' | 'after' | 'from' | 'to';
+      readonly text: string;
+      readonly date: CalendarDate;
+    }
+  | {
+      /** `between`: BET … AND, the event happened once in the range. `fromTo`: FROM … TO, it lasted. */
+      readonly kind: 'between' | 'fromTo';
+      readonly text: string;
+      readonly start: CalendarDate;
+      readonly end: CalendarDate;
+    }
+  | { readonly kind: 'unparsed'; readonly text: string };
+
 export interface LifeEvent {
-  /** GEDCOM date phrase kept verbatim (e.g. "ABT 1895", "BET 1900 AND 1910"). */
-  readonly date?: string;
+  readonly date?: EventDate;
   readonly place?: string;
 }
 
