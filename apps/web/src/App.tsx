@@ -89,6 +89,7 @@ export function App() {
           ) : (
             <GenerationView
               familyTree={index.familyTree}
+              sosaRootId={sosaRoot?.id}
               selectedId={selectedId}
               onSelect={setSelectedId}
             />
