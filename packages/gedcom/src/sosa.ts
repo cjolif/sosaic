@@ -1,0 +1,138 @@
+import { compareCalendarDates, eventDateSortKey } from './event-date-order.js';
+import type { CalendarDate, FamilyTree, Individual } from './family-tree.js';
+import { datedBirth } from './vital-events.js';
+
+/**
+ * Keeps the work bounded when many marriages between relatives multiply the paths to the same
+ * ancestors; the smallest numbers are kept.
+ */
+export const MAX_SOSA_NUMBERS_PER_INDIVIDUAL = 1000;
+
+/** Sosa numbers of an individual's ancestors, by individual id, in increasing order. */
+export type SosaNumbers = ReadonlyMap<string, readonly bigint[]>;
+
+interface BirthParents {
+  readonly fatherId?: string;
+  readonly motherId?: string;
+}
+
+/**
+ * Parents of each individual in the Sosa sense: the partners of their first birth family. Adoptive,
+ * foster and sealing families are left out; a family with unknown filiation counts as birth.
+ */
+function birthParentsById({ individuals, families }: FamilyTree): Map<string, BirthParents> {
+  const individualIds = new Set(individuals.map(({ id }) => id));
+  const familiesById = new Map(families.map((family) => [family.id, family]));
+  const existing = (id: string | undefined) =>
+    id !== undefined && individualIds.has(id) ? id : undefined;
+
+  return new Map(
+    individuals.flatMap(({ id, childInFamilies }) => {
+      const family = childInFamilies
+        .filter(({ filiation }) => filiation === 'birth' || filiation === 'unknown')
+        .map(({ familyId }) => familiesById.get(familyId))
+        .find((candidate) => candidate !== undefined);
+      if (!family) {
+        return [];
+      }
+      const fatherId = existing(family.husbandId);
+      const motherId = existing(family.wifeId);
+      return [
+        [
+          id,
+          {
+            ...(fatherId !== undefined && { fatherId }),
+            ...(motherId !== undefined && { motherId }),
+          },
+        ],
+      ];
+    }),
+  );
+}
+
+function parentIds({ fatherId, motherId }: BirthParents = {}): string[] {
+  return [fatherId, motherId].filter((id) => id !== undefined);
+}
+
+/**
+ * Drops the parent links that make an individual their own ancestor, which only invalid files do,
+ * so that the ancestry of the root can be walked without looping.
+ */
+function withoutLoops(rootId: string, parents: Map<string, BirthParents>): void {
+  const done = new Set<string>();
+  const onPath = new Set<string>([rootId]);
+  // An explicit stack, because recursion could overflow on very deep family trees.
+  const path = [{ id: rootId, next: parentIds(parents.get(rootId)).values() }];
+
+  for (let current = path.at(-1); current; current = path.at(-1)) {
+    const { value: parentId, done: exhausted } = current.next.next();
+    if (exhausted) {
+      path.pop();
+      onPath.delete(current.id);
+      done.add(current.id);
+    } else if (onPath.has(parentId)) {
+      const { fatherId, motherId } = parents.get(current.id) ?? {};
+      parents.set(current.id, {
+        ...(fatherId !== parentId && fatherId !== undefined && { fatherId }),
+        ...(motherId !== parentId && motherId !== undefined && { motherId }),
+      });
+    } else if (!done.has(parentId)) {
+      onPath.add(parentId);
+      path.push({ id: parentId, next: parentIds(parents.get(parentId)).values() });
+    }
+  }
+}
+
+/**
+ * Numbers the ancestors of the root individual: the root is 1, the father of n is 2n and the
+ * mother 2n + 1. An ancestor reached through several lines (pedigree collapse) gets one number per
+ * line.
+ */
+export function computeSosaNumbers(familyTree: FamilyTree, rootId: string): SosaNumbers {
+  const numbers = new Map<string, bigint[]>();
+  if (!familyTree.individuals.some(({ id }) => id === rootId)) {
+    return numbers;
+  }
+  const parents = birthParentsById(familyTree);
+  withoutLoops(rootId, parents);
+
+  // Breadth first, numbers come in increasing order. The loop also visits the entries it pushes.
+  const queue: { id: string; sosa: bigint }[] = [{ id: rootId, sosa: 1n }];
+  for (const { id, sosa } of queue) {
+    const known = numbers.get(id) ?? [];
+    if (known.length >= MAX_SOSA_NUMBERS_PER_INDIVIDUAL) {
+      continue;
+    }
+    known.push(sosa);
+    numbers.set(id, known);
+    const { fatherId, motherId } = parents.get(id) ?? {};
+    if (fatherId !== undefined) {
+      queue.push({ id: fatherId, sosa: 2n * sosa });
+    }
+    if (motherId !== undefined) {
+      queue.push({ id: motherId, sosa: 2n * sosa + 1n });
+    }
+  }
+  return numbers;
+}
+
+/** Generation of a Sosa number: 1 for the root, 2 for the parents, 3 for the grandparents… */
+export function sosaGeneration(sosa: bigint): number {
+  return sosa.toString(2).length;
+}
+
+/**
+ * The individual born most recently, the usual root of a Sosa numbering, or undefined when no
+ * birth is dated. Ties go to the first individual in the file.
+ */
+export function mostRecentlyBorn({ individuals }: FamilyTree): Individual | undefined {
+  let youngest: { individual: Individual; birth: CalendarDate } | undefined;
+  for (const individual of individuals) {
+    const date = datedBirth(individual)?.date;
+    const birth = date && eventDateSortKey(date);
+    if (birth && (!youngest || compareCalendarDates(birth, youngest.birth) > 0)) {
+      youngest = { individual, birth };
+    }
+  }
+  return youngest?.individual;
+}
