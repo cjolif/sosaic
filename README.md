@@ -3,7 +3,7 @@
 Read and display GEDCOM genealogy files.
 
 Upload a `.ged` file; the API parses it into a family tree and the web application lets you browse
-individuals and navigate between parents, spouses and children.
+individuals and navigate between parents, spouses and children, as a list or as a tree.
 
 ## Glossary
 
@@ -71,7 +71,21 @@ pnpm install
 pnpm dev             # API on http://localhost:3000, web on http://localhost:5173
 ```
 
-Open the web application and load `packages/gedcom/fixtures/sample.ged` to try it.
+Open the web application and load `packages/gedcom/fixtures/sample.ged` to try it, or
+`packages/gedcom/fixtures/generations.ged` for a family tree of six generations.
+
+### Tree
+
+The tree shows one column per generation, the oldest on the left. An individual appears once: when
+an ancestor is reached through paths of different lengths, the longest one sets the generation and
+a dashed line marks the generations skipped by the shorter one.
+
+| Key                             | Action                            |
+| ------------------------------- | --------------------------------- |
+| `←` `→`                         | Move by one generation            |
+| `↑` `↓`                         | Scroll                            |
+| `+` `-`, Ctrl/Cmd + mouse wheel | Zoom in and out                   |
+| `0`                             | Fit the family tree in the window |
 
 If the default ports are taken:
 
