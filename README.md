@@ -50,7 +50,7 @@ Mainstream, well-maintained tools, one per concern.
 | Language           | TypeScript 6.0, strict (typescript-eslint does not support 7 yet) |
 | API                | NestJS 12, Pino logging (`nestjs-pino`), Zod for configuration    |
 | Web                | React 19, Vite, SWR, CSS Modules                                  |
-| Tests              | Vitest everywhere, Testing Library, Supertest                     |
+| Tests              | Vitest everywhere, Testing Library, Supertest, Playwright         |
 | Lint / format      | ESLint (strict type-checked), Prettier                            |
 | Commits            | Conventional Commits, enforced by commitlint + Husky              |
 | Dependency updates | Renovate                                                          |
@@ -99,14 +99,15 @@ If the default ports are taken:
 Run from the repository root; Turborepo runs them in every package, in dependency order, with
 caching.
 
-| Script           | Purpose                                  |
-| ---------------- | ---------------------------------------- |
-| `pnpm dev`       | Start all applications in watch mode     |
-| `pnpm build`     | Build all packages                       |
-| `pnpm test`      | Run tests with coverage thresholds       |
-| `pnpm lint`      | ESLint                                   |
-| `pnpm typecheck` | TypeScript type checking                 |
-| `pnpm format`    | Format with Prettier (`format:check` CI) |
+| Script           | Purpose                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `pnpm dev`       | Start all applications in watch mode                     |
+| `pnpm build`     | Build all packages                                       |
+| `pnpm test`      | Run tests with coverage thresholds                       |
+| `pnpm test:e2e`  | Check that the built web application starts in a browser |
+| `pnpm lint`      | ESLint                                                   |
+| `pnpm typecheck` | TypeScript type checking                                 |
+| `pnpm format`    | Format with Prettier (`format:check` CI)                 |
 
 ### API configuration
 

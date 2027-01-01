@@ -25,6 +25,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm exec turbo run lint typecheck test build
+      - run: pnpm --filter @sosaic/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
       - run: pnpm audit
 
   docker:

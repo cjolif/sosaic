@@ -11,4 +11,5 @@ See README.md for the architecture, glossary and commands.
   `docs/gedcom-support.md`.
 - Everything is ESM: in `apps/api` and `packages/gedcom`, relative imports end in `.js`.
 - Use Node.js from `.nvmrc` (`nvm use`) before running pnpm.
-- Before finishing a change: `pnpm exec turbo run lint typecheck test build` and `pnpm format:check`.
+- Before finishing a change: `pnpm exec turbo run lint typecheck test build test:e2e` and
+  `pnpm format:check`.
