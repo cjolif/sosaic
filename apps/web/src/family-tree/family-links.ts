@@ -49,3 +49,24 @@ function parentIdsByChild(links: readonly FamilyLinks[]): ReadonlyMap<string, re
   }
   return parentIdsOf;
 }
+
+/** Returns an individual and their descendants. */
+export function withDescendants(
+  individualId: string,
+  families: readonly FamilyLinks[],
+): ReadonlySet<string> {
+  const childIdsOf = new Map<string, string[]>();
+  for (const { parentIds, childIds } of families) {
+    for (const parentId of parentIds) {
+      childIdsOf.set(parentId, [...(childIdsOf.get(parentId) ?? []), ...childIds]);
+    }
+  }
+  const ids = new Set([individualId]);
+  // The set grows while it is iterated.
+  for (const id of ids) {
+    for (const childId of childIdsOf.get(id) ?? []) {
+      ids.add(childId);
+    }
+  }
+  return ids;
+}

@@ -19,6 +19,13 @@
   gap: var(--space);
 }
 
+.restriction {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  font-weight: 600;
+}
+
 .zoom {
   min-width: 3rem;
   text-align: center;

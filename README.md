@@ -80,12 +80,14 @@ The tree shows one column per generation, the youngest on the left. An individua
 an ancestor is reached through paths of different lengths, the longest one sets the generation and
 a dashed line marks the generations skipped by the shorter one.
 
-| Key                             | Action                            |
-| ------------------------------- | --------------------------------- |
-| `←` `→`                         | Move by one generation            |
-| `↑` `↓`                         | Scroll                            |
-| `+` `-`, Ctrl/Cmd + mouse wheel | Zoom in and out                   |
-| `0`                             | Fit the family tree in the window |
+| Key or mouse                    | Action                                        |
+| ------------------------------- | --------------------------------------------- |
+| `←` `→`                         | Move by one generation                        |
+| `↑` `↓`                         | Scroll                                        |
+| `+` `-`, Ctrl/Cmd + mouse wheel | Zoom in and out                               |
+| `0`                             | Fit the family tree in the window             |
+| Ctrl/Cmd + click                | Show only an individual and their descendants |
+| `Esc`                           | Show everyone again                           |
 
 If the default ports are taken:
 
