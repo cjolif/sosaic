@@ -1,4 +1,4 @@
-import type { FamilyTree } from '@sosaic/gedcom';
+import { type FamilyTree, findPedigreeCollapse } from '@sosaic/gedcom';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -18,6 +18,7 @@ import {
   type GenerationLayout,
   type IndividualCard,
   layOutGenerations,
+  type LayoutRestriction,
 } from '../family-tree/generation-layout';
 import styles from './GenerationView.module.css';
 import { lifespan } from './lifespan';
@@ -27,9 +28,13 @@ import { useZoom } from './use-zoom';
 
 interface GenerationViewProps {
   readonly familyTree: FamilyTree;
+  readonly sosaRootId: string | undefined;
   readonly selectedId: string | undefined;
   readonly onSelect: (id: string) => void;
 }
+
+/** What the tree shows besides everyone. */
+type Restriction = { readonly descendantsOf: string } | { readonly pedigreeCollapse: true };
 
 const HEADER_HEIGHT = 40;
 const MARGIN = 24;
@@ -92,18 +97,21 @@ const Links = memo(function Links({
 const Card = memo(function Card({
   card: { individual, generation, x, y },
   selected,
+  meetingPoint,
   onSelect,
   onShowDescendants,
 }: {
   readonly card: IndividualCard;
   readonly selected: boolean;
+  /** Lines of descent of the Sosa root meet on this individual. */
+  readonly meetingPoint: boolean;
   readonly onSelect: (id: string) => void;
   readonly onShowDescendants: (id: string) => void;
 }) {
   return (
     <button
       type="button"
-      className={styles.card}
+      className={meetingPoint ? `${styles.card} ${styles.meetingPoint}` : styles.card}
       style={{ ...generationColor(generation), left: x, top: y }}
       aria-pressed={selected}
       title={individual.name.full}
@@ -124,27 +132,51 @@ const Card = memo(function Card({
     >
       <span className={styles.name}>{individual.name.full}</span>
       <span className={styles.lifespan}>{lifespan(individual)}</span>
+      {meetingPoint && <span className={styles.visuallyHidden}>, lines of descent meet here</span>}
     </button>
   );
 });
 
-export function GenerationView({ familyTree, selectedId, onSelect }: GenerationViewProps) {
+export function GenerationView({
+  familyTree,
+  sosaRootId,
+  selectedId,
+  onSelect,
+}: GenerationViewProps) {
   // Remembers the family tree too: another file can use the same ids.
-  const [ancestor, setAncestor] = useState<{ familyTree: FamilyTree; id: string }>();
-  const ancestorId = ancestor?.familyTree === familyTree ? ancestor.id : undefined;
-  const layout = useMemo(
+  const [restricted, setRestricted] = useState<{
+    familyTree: FamilyTree;
+    restriction: Restriction;
+  }>();
+  const restriction = restricted?.familyTree === familyTree ? restricted.restriction : undefined;
+  const ancestorId =
+    restriction && 'descendantsOf' in restriction ? restriction.descendantsOf : undefined;
+  const showsPedigreeCollapse = restriction !== undefined && 'pedigreeCollapse' in restriction;
+  const pedigreeCollapse = useMemo(
     () =>
-      layOutGenerations(
-        familyTree,
-        ancestorId === undefined ? undefined : { descendantsOf: ancestorId },
-      ),
-    [familyTree, ancestorId],
+      showsPedigreeCollapse && sosaRootId !== undefined
+        ? findPedigreeCollapse(familyTree, sosaRootId)
+        : undefined,
+    [familyTree, sosaRootId, showsPedigreeCollapse],
+  );
+  const layoutRestriction = useMemo((): LayoutRestriction | undefined => {
+    if (ancestorId !== undefined) {
+      return { descendantsOf: ancestorId };
+    }
+    return pedigreeCollapse && pedigreeCollapse.individualIds.size > 0
+      ? { individualIds: pedigreeCollapse.individualIds }
+      : undefined;
+  }, [ancestorId, pedigreeCollapse]);
+  const layout = useMemo(
+    () => layOutGenerations(familyTree, layoutRestriction),
+    [familyTree, layoutRestriction],
   );
   const ancestorCard = layout.cards.find(({ individual }) => individual.id === ancestorId);
+  const sosaRootName = familyTree.individuals.find(({ id }) => id === sosaRootId)?.name.full;
 
   const showDescendants = useCallback(
     (id: string) => {
-      setAncestor({ familyTree, id });
+      setRestricted({ familyTree, restriction: { descendantsOf: id } });
       onSelect(id);
     },
     [familyTree, onSelect],
@@ -152,11 +184,11 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
 
   // The details panel can select a relative who is hidden.
   if (
-    ancestorCard &&
+    layoutRestriction &&
     selectedId !== undefined &&
     !layout.cards.some(({ individual }) => individual.id === selectedId)
   ) {
-    setAncestor(undefined);
+    setRestricted(undefined);
   }
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -223,9 +255,21 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
   };
 
   const showEveryone = () => {
-    setAncestor(undefined);
+    setRestricted(undefined);
     // The button leading here disappears, and the keyboard shortcuts need the focus.
     viewportRef.current?.focus({ preventScroll: true });
+  };
+
+  const togglePedigreeCollapse = () => {
+    if (showsPedigreeCollapse) {
+      showEveryone();
+      return;
+    }
+    setRestricted({ familyTree, restriction: { pedigreeCollapse: true } });
+    // The root is always shown, unlike the individual selected so far.
+    if (sosaRootId !== undefined) {
+      onSelect(sosaRootId);
+    }
   };
 
   const shortcuts: Partial<Record<string, () => void>> = {
@@ -247,6 +291,7 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
     },
     '0': zoomToFit,
     Escape: showEveryone,
+    m: togglePedigreeCollapse,
   };
 
   // Up and down are left to the browser, which scrolls the viewport.
@@ -301,6 +346,20 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
           </button>
         </div>
       )}
+      {showsPedigreeCollapse && (
+        <div className={styles.restriction}>
+          <span role="status">
+            {sosaRootName === undefined
+              ? 'No Sosa root: set one to see where its lines of descent meet'
+              : pedigreeCollapse && pedigreeCollapse.meetingPointIds.size > 0
+                ? `Where the lines of descent of ${sosaRootName} meet`
+                : `${sosaRootName} descends from each ancestor through a single line`}
+          </span>
+          <button type="button" onClick={showEveryone}>
+            Show everyone
+          </button>
+        </div>
+      )}
       <div
         ref={viewportRef}
         className={styles.viewport}
@@ -338,6 +397,7 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
                 key={card.individual.id}
                 card={card}
                 selected={card.individual.id === selectedId}
+                meetingPoint={pedigreeCollapse?.meetingPointIds.has(card.individual.id) ?? false}
                 onSelect={onSelect}
                 onShowDescendants={showDescendants}
               />

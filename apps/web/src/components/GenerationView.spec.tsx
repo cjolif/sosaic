@@ -10,9 +10,16 @@ const familyTree = familyTreeOf([
   ['father', 'mother', 'child'],
 ]);
 
-function renderView(tree = familyTree) {
+function renderView(tree = familyTree, sosaRootId?: string) {
   const onSelect = vi.fn();
-  render(<GenerationView familyTree={tree} selectedId={undefined} onSelect={onSelect} />);
+  render(
+    <GenerationView
+      familyTree={tree}
+      sosaRootId={sosaRootId}
+      selectedId={undefined}
+      onSelect={onSelect}
+    />,
+  );
   const viewport = screen.getByRole('region', { name: 'Family tree by generation' });
   viewport.scrollLeft = 0;
   return { onSelect, viewport, user: userEvent.setup() };
@@ -163,7 +170,7 @@ describe('GenerationView', () => {
     });
 
     it('shows everyone when a hidden relative or another file is opened', () => {
-      const props = { familyTree, onSelect: vi.fn() };
+      const props = { familyTree, sosaRootId: undefined, onSelect: vi.fn() };
       const { rerender } = render(<GenerationView {...props} selectedId="father" />);
       const restrict = () =>
         fireEvent.click(screen.getByRole('button', { name: 'father' }), { ctrlKey: true });
@@ -177,6 +184,78 @@ describe('GenerationView', () => {
       expect(names()).toEqual(['child', 'father']);
       rerender(<GenerationView {...props} familyTree={{ ...familyTree }} selectedId={undefined} />);
       expect(names()).toEqual(everyone);
+    });
+  });
+
+  describe('where the lines of descent of the Sosa root meet', () => {
+    // The parents of the root are first cousins, grandchildren of Jacques and Anne.
+    const cousins = familyTreeOf([
+      ['father', 'mother', 'root'],
+      ['paternal grandfather', 'paternal grandmother', 'father'],
+      ['maternal grandfather', 'maternal grandmother', 'mother'],
+      ['jacques', 'anne', 'paternal grandfather', 'maternal grandmother'],
+      ['old', undefined, 'jacques'],
+    ]);
+    const names = () =>
+      within(screen.getByRole('region', { name: 'Family tree by generation' }))
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent)
+        .sort();
+
+    it('shows only the meeting points and the lines leading to them with the M key', async () => {
+      const { onSelect, user } = renderView(cousins, 'root');
+
+      await user.keyboard('m');
+
+      expect(screen.getByText('Where the lines of descent of root meet')).toBeInTheDocument();
+      expect(names()).toEqual([
+        'anne, lines of descent meet here',
+        'father',
+        'jacques, lines of descent meet here',
+        'maternal grandmother',
+        'mother',
+        'paternal grandfather',
+        'root',
+      ]);
+      expect(onSelect).toHaveBeenCalledWith('root');
+    });
+
+    it('shows everyone again with the M key, the Escape key or the button', async () => {
+      const { user } = renderView(cousins, 'root');
+      const everyoneCount = cousins.individuals.length;
+
+      await user.keyboard('m');
+      await user.keyboard('m');
+      expect(names()).toHaveLength(everyoneCount);
+
+      await user.keyboard('m');
+      await user.keyboard('{Escape}');
+      expect(names()).toHaveLength(everyoneCount);
+
+      await user.keyboard('m');
+      await user.click(screen.getByRole('button', { name: 'Show everyone' }));
+      expect(names()).toHaveLength(everyoneCount);
+      expect(screen.queryByText(/lines of descent of root/)).not.toBeInTheDocument();
+    });
+
+    it('says so when the root descends from each ancestor through a single line', async () => {
+      const { user } = renderView(familyTree, 'child');
+
+      await user.keyboard('m');
+
+      expect(
+        screen.getByText('child descends from each ancestor through a single line'),
+      ).toBeInTheDocument();
+      expect(names()).toHaveLength(familyTree.individuals.length);
+    });
+
+    it('asks for a Sosa root when there is none', async () => {
+      const { user } = renderView(cousins);
+
+      await user.keyboard('m');
+
+      expect(screen.getByText(/No Sosa root/)).toBeInTheDocument();
+      expect(names()).toHaveLength(cousins.individuals.length);
     });
   });
 });

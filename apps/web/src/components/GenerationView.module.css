@@ -116,6 +116,20 @@
   cursor: pointer;
 }
 
+.meetingPoint {
+  border-width: 3px;
+  border-style: double;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .card[aria-pressed='true'] {
   outline: 3px solid var(--color-accent);
 }

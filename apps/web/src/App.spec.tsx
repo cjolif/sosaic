@@ -211,6 +211,20 @@ describe('App', () => {
       expect(await screen.findByText(/Sosa root:/)).toHaveTextContent('Sosa root: Claire Petit');
     });
 
+    it('shows where the lines of descent of the Sosa root meet in the tree', async () => {
+      mockFetch(200, sosaFamilyTree);
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+      await user.click(await screen.findByRole('button', { name: 'Tree' }));
+      await user.keyboard('m');
+
+      expect(
+        screen.getByText('Claire Petit descends from each ancestor through a single line'),
+      ).toBeInTheDocument();
+    });
+
     it('asks to choose a Sosa root when no birth is dated', async () => {
       mockFetch(200, { ...sosaFamilyTree, individuals: [person('@I1@', 'Anne Roy')] });
       const user = userEvent.setup();
