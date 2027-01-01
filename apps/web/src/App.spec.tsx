@@ -236,6 +236,21 @@ describe('App', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The file changed');
   });
 
+  it('keeps the selected individual when switching to the tree', async () => {
+    mockFetch(200, familyTree);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+    await user.click(await screen.findByRole('button', { name: /Paul Martin/ }));
+    await user.click(screen.getByRole('button', { name: 'Tree' }));
+
+    const tree = screen.getByRole('region', { name: 'Family tree by generation' });
+    expect(within(tree).getByRole('button', { name: /Paul Martin/, pressed: true })).toBeVisible();
+    expect(screen.getByRole('article')).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  });
+
   it('shows the error returned by the API', async () => {
     mockFetch(422, { message: 'Not a GEDCOM file: it must start with a HEAD record' });
     const user = userEvent.setup();

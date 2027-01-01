@@ -17,10 +17,21 @@
 
 .content {
   display: grid;
-  grid-template-columns: minmax(16rem, 1fr) 2fr;
   gap: calc(var(--space) * 4);
   flex: 1;
   min-height: 0;
+}
+
+.list {
+  grid-template-columns: minmax(16rem, 1fr) 2fr;
+}
+
+.tree {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.treeWithDetails {
+  grid-template-columns: minmax(0, 1fr) 20rem;
 }
 
 .placeholder {
@@ -28,8 +39,13 @@
 }
 
 @media (width < 48rem) {
-  .content {
+  .list {
     grid-template-columns: 1fr;
+  }
+
+  .treeWithDetails {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 2fr 1fr;
   }
 }
 
