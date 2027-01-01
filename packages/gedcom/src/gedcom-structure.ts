@@ -5,21 +5,32 @@ import { GedcomParseError } from './gedcom-parse-error.js';
 export interface GedcomStructure {
   readonly tag: string;
   readonly xref?: string;
-  /** Line value, or the referenced xref when the line is a pointer (e.g. "1 FAMS @F1@"). */
+  /** Text value of the line. */
   readonly value?: string;
+  /** Xref of the record the line refers to (e.g. "@F1@" in "1 FAMS @F1@"). */
+  readonly pointer?: string;
   readonly children: readonly GedcomStructure[];
 }
 
 type AstNode = ReturnType<typeof parse>['children'][number];
 
+const POINTER_PATTERN = /^@[^@\s]+@$/;
+
 function toStructure(node: AstNode): GedcomStructure {
   const xref = node.data?.xref_id;
-  const value = node.data?.pointer ?? node.data?.value;
+  let value = node.data?.value;
+  let pointer = node.data?.pointer;
+  // The gedcom library reads every NOTE value as text, including references to shared notes.
+  if (node.type === 'NOTE' && value !== undefined && POINTER_PATTERN.test(value)) {
+    pointer = value;
+    value = undefined;
+  }
   return {
     tag: node.type,
     children: (node.children ?? []).map(toStructure),
     ...(xref !== undefined && { xref }),
     ...(value !== undefined && value !== '' && { value }),
+    ...(pointer !== undefined && { pointer }),
   };
 }
 

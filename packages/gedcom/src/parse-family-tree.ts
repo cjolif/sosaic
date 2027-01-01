@@ -19,10 +19,39 @@ function childValue(node: GedcomStructure | undefined, tag: string): string | un
   return node && child(node, tag)?.value;
 }
 
-function childValues(node: GedcomStructure, tag: string): string[] {
+function childPointer(node: GedcomStructure, tag: string): string | undefined {
+  return child(node, tag)?.pointer;
+}
+
+function childPointers(node: GedcomStructure, tag: string): string[] {
   return node.children
     .filter((candidate) => candidate.tag === tag)
-    .flatMap((candidate) => (candidate.value === undefined ? [] : [candidate.value]));
+    .flatMap((candidate) => (candidate.pointer === undefined ? [] : [candidate.pointer]));
+}
+
+/** Text of the shared notes (NOTE records, or SNOTE records in GEDCOM 7), by xref. */
+type SharedNotes = ReadonlyMap<string, string>;
+
+function toSharedNotes(records: readonly GedcomStructure[]): SharedNotes {
+  return new Map(
+    records.flatMap((record) =>
+      (record.tag === 'NOTE' || record.tag === 'SNOTE') &&
+      record.xref !== undefined &&
+      record.value !== undefined
+        ? [[record.xref, record.value] as const]
+        : [],
+    ),
+  );
+}
+
+/** Notes in document order, with references to shared notes replaced by their text. */
+function toNotes(node: GedcomStructure, sharedNotes: SharedNotes): string[] {
+  return node.children
+    .filter((candidate) => candidate.tag === 'NOTE' || candidate.tag === 'SNOTE')
+    .flatMap((note) => {
+      const text = note.pointer === undefined ? note.value : sharedNotes.get(note.pointer);
+      return text === undefined ? [] : [text];
+    });
 }
 
 function nonEmpty(value: string | undefined): string | undefined {
@@ -65,25 +94,28 @@ function toSex(value: string | undefined): Sex {
   return normalized === 'M' || normalized === 'F' || normalized === 'X' ? normalized : 'U';
 }
 
-function toIndividual(node: GedcomStructure & { xref: string }): Individual {
+function toIndividual(
+  node: GedcomStructure & { xref: string },
+  sharedNotes: SharedNotes,
+): Individual {
   return {
     id: node.xref,
     name: toPersonalName(child(node, 'NAME')),
     sex: toSex(childValue(node, 'SEX')),
     ...optional('birth', toLifeEvent(child(node, 'BIRT'))),
     ...optional('death', toLifeEvent(child(node, 'DEAT'))),
-    notes: childValues(node, 'NOTE'),
-    childInFamilyIds: childValues(node, 'FAMC'),
-    spouseInFamilyIds: childValues(node, 'FAMS'),
+    notes: toNotes(node, sharedNotes),
+    childInFamilyIds: childPointers(node, 'FAMC'),
+    spouseInFamilyIds: childPointers(node, 'FAMS'),
   };
 }
 
 function toFamily(node: GedcomStructure & { xref: string }): Family {
   return {
     id: node.xref,
-    ...optional('husbandId', childValue(node, 'HUSB')),
-    ...optional('wifeId', childValue(node, 'WIFE')),
-    childIds: childValues(node, 'CHIL'),
+    ...optional('husbandId', childPointer(node, 'HUSB')),
+    ...optional('wifeId', childPointer(node, 'WIFE')),
+    childIds: childPointers(node, 'CHIL'),
     ...optional('marriage', toLifeEvent(child(node, 'MARR'))),
   };
 }
@@ -103,9 +135,12 @@ function hasXref(node: GedcomStructure): node is GedcomStructure & { xref: strin
 export function parseFamilyTree(text: string): FamilyTree {
   const [headerNode, ...records] = parseGedcomRecords(text);
   const identified = records.filter(hasXref);
+  const sharedNotes = toSharedNotes(records);
   return {
     header: toHeader(headerNode),
-    individuals: identified.filter((record) => record.tag === 'INDI').map(toIndividual),
+    individuals: identified
+      .filter((record) => record.tag === 'INDI')
+      .map((record) => toIndividual(record, sharedNotes)),
     families: identified.filter((record) => record.tag === 'FAM').map(toFamily),
   };
 }

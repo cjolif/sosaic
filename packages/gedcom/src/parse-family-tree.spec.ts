@@ -63,6 +63,38 @@ describe('parseFamilyTree', () => {
     expect(individual?.notes).toEqual([]);
   });
 
+  describe('shared notes', () => {
+    it('resolves references to NOTE records, with their continuation lines', () => {
+      const [individual] = parseFamilyTree(
+        gedcom('0 @I1@ INDI', '1 NOTE @N1@', '0 @N1@ NOTE Emigrated to Québec', '1 CONT in 1910.'),
+      ).individuals;
+
+      expect(individual?.notes).toEqual(['Emigrated to Québec\nin 1910.']);
+    });
+
+    it('resolves references to GEDCOM 7 SNOTE records', () => {
+      const [individual] = parseFamilyTree(
+        gedcom('0 @I1@ INDI', '1 SNOTE @N1@', '0 @N1@ SNOTE Shared across records'),
+      ).individuals;
+
+      expect(individual?.notes).toEqual(['Shared across records']);
+    });
+
+    it('keeps inline and shared notes in document order', () => {
+      const [individual] = parseFamilyTree(
+        gedcom('0 @I1@ INDI', '1 NOTE First', '1 NOTE @N1@', '1 NOTE Third', '0 @N1@ NOTE Second'),
+      ).individuals;
+
+      expect(individual?.notes).toEqual(['First', 'Second', 'Third']);
+    });
+
+    it('ignores references to missing notes', () => {
+      const [individual] = parseFamilyTree(gedcom('0 @I1@ INDI', '1 NOTE @N404@')).individuals;
+
+      expect(individual?.notes).toEqual([]);
+    });
+  });
+
   it('falls back to an unknown name and sex', () => {
     const [individual] = parseFamilyTree(gedcom('0 @I1@ INDI')).individuals;
 

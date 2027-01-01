@@ -18,18 +18,18 @@ Legend: ✅ supported · 🟡 partly supported · ❌ not supported
 
 ## Records (level 0)
 
-| Tag     | Record                                         | Status | Notes                                            |
-| ------- | ---------------------------------------------- | ------ | ------------------------------------------------ |
-| `HEAD`  | Header: file metadata                          | 🟡     | See [Header](#header-head)                       |
-| `INDI`  | Individual                                     | 🟡     | See [Individual](#individual-indi)               |
-| `FAM`   | Family                                         | 🟡     | See [Family](#family-fam)                        |
-| `SOUR`  | Source: book, register, census…                | ❌     |                                                  |
-| `REPO`  | Repository: archive or library holding sources | ❌     |                                                  |
-| `NOTE`  | Shared note, referenced by several records     | ❌     | References show as the raw xref (see priority 1) |
-| `SNOTE` | Shared note (GEDCOM 7.0 replacement of `NOTE`) | ❌     |                                                  |
-| `OBJE`  | Multimedia object: photo, scan                 | ❌     |                                                  |
-| `SUBM`  | Submitter: who produced the file               | ❌     |                                                  |
-| `TRLR`  | Trailer: end of file                           | ✅     | Nothing to read                                  |
+| Tag     | Record                                         | Status | Notes                                  |
+| ------- | ---------------------------------------------- | ------ | -------------------------------------- |
+| `HEAD`  | Header: file metadata                          | 🟡     | See [Header](#header-head)             |
+| `INDI`  | Individual                                     | 🟡     | See [Individual](#individual-indi)     |
+| `FAM`   | Family                                         | 🟡     | See [Family](#family-fam)              |
+| `SOUR`  | Source: book, register, census…                | ❌     |                                        |
+| `REPO`  | Repository: archive or library holding sources | ❌     |                                        |
+| `NOTE`  | Shared note, referenced by several records     | ✅     | Shown where an individual refers to it |
+| `SNOTE` | Shared note (GEDCOM 7.0 replacement of `NOTE`) | ✅     | Shown where an individual refers to it |
+| `OBJE`  | Multimedia object: photo, scan                 | ❌     |                                        |
+| `SUBM`  | Submitter: who produced the file               | ❌     |                                        |
+| `TRLR`  | Trailer: end of file                           | ✅     | Nothing to read                        |
 
 ## Header (`HEAD`)
 
@@ -113,15 +113,16 @@ Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOT
 
 ### Other
 
-| Tag                          | Meaning                                                  | Status | Notes                            |
-| ---------------------------- | -------------------------------------------------------- | ------ | -------------------------------- |
-| `NOTE` (inline)              | Note text, including `CONT` / `CONC` continuations       | ✅     |                                  |
-| `NOTE @N1@`                  | Reference to a shared note                               | ❌     | Shows `@N1@` instead of the text |
-| `SOUR`                       | Source citation, with `PAGE` and `QUAY` (confidence 0–3) | ❌     |                                  |
-| `OBJE`                       | Multimedia link                                          | ❌     |                                  |
-| `RESN`                       | Restriction: confidential, locked, privacy               | ❌     | Not honoured                     |
-| `CHAN`                       | Date of last change                                      | ❌     |                                  |
-| `REFN`, `RIN`, `UID`, `_UID` | User, record and unique identifiers                      | ❌     |                                  |
+| Tag                          | Meaning                                                  | Status | Notes                                   |
+| ---------------------------- | -------------------------------------------------------- | ------ | --------------------------------------- |
+| `NOTE` (inline)              | Note text, including `CONT` / `CONC` continuations       | ✅     |                                         |
+| `NOTE @N1@`                  | Reference to a shared note                               | ✅     | References to missing notes are ignored |
+| `SNOTE @N1@`                 | Reference to a shared note (GEDCOM 7.0)                  | ✅     | References to missing notes are ignored |
+| `SOUR`                       | Source citation, with `PAGE` and `QUAY` (confidence 0–3) | ❌     |                                         |
+| `OBJE`                       | Multimedia link                                          | ❌     |                                         |
+| `RESN`                       | Restriction: confidential, locked, privacy               | ❌     | Not honoured                            |
+| `CHAN`                       | Date of last change                                      | ❌     |                                         |
+| `REFN`, `RIN`, `UID`, `_UID` | User, record and unique identifiers                      | ❌     |                                         |
 
 ## Family (`FAM`)
 
@@ -169,92 +170,90 @@ sorted, compared or used to compute ages.
 One item per priority, highest first, ordered by value for people browsing their family tree
 relative to the effort.
 
-1. Shared note references (`NOTE @N1@`): show the note text instead of `@N1@`
-2. Shared notes of GEDCOM 7.0 (`SNOTE`)
-3. Exact and partial dates (`12 MAR 1890`, `MAR 1890`, `1890`) interpreted as day, month, year
-4. Approximate dates (`ABT`, `CAL`, `EST`)
-5. Before and after dates (`BEF`, `AFT`)
-6. Date ranges (`BET … AND`)
-7. Date periods (`FROM … TO`)
-8. Filiation type (`FAMC` / `PEDI`): birth, adopted, foster
-9. Baptism (`BAPM`)
-10. Christening (`CHR`)
-11. Burial (`BURI`)
-12. Occupation (`OCCU`)
-13. Sosa numbers (ahnentafel) from a chosen root individual
-14. Residence (`RESI`)
-15. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
-16. Source records (`SOUR` record: title, author, publication)
-17. Source citations on life events (`SOUR` with `PAGE`)
-18. Source citations on individuals and families
-19. Repositories (`REPO`)
-20. Citation quality (`QUAY`)
-21. Notes on life events
-22. Divorce (`DIV`)
-23. Privacy restrictions (`RESN`)
-24. Address of an event (`ADDR`)
-25. French Republican calendar (`@#DFRENCH R@`)
-26. Age at an event (`AGE`)
-27. Title of nobility (`TITL`)
-28. Surname prefix (`SPFX`: de, van)
-29. Name prefix (`NPFX`: Dr.)
-30. Name suffix (`NSFX`: Jr.)
-31. Nickname (`NICK`)
-32. Cremation (`CREM`)
-33. Adoption event (`ADOP`)
-34. Custom event (`EVEN` with `TYPE`)
-35. Custom attribute (`FACT` with `TYPE`)
-36. Engagement (`ENGA`)
-37. Marriage banns (`MARB`)
-38. Marriage contract (`MARC`)
-39. Emigration (`EMIG`)
-40. Immigration (`IMMI`)
-41. Naturalization (`NATU`)
-42. Census (`CENS`)
-43. Cause of an event (`CAUS`), e.g. cause of death
-44. Religion (`RELI`)
-45. Education (`EDUC`)
-46. Nationality (`NATI`)
-47. Will (`WILL`)
-48. Probate (`PROB`)
-49. Confirmation (`CONF`)
-50. First communion (`FCOM`)
-51. Ordination (`ORDN`)
-52. Bar mitzvah (`BARM`)
-53. Bat mitzvah (`BASM`)
-54. Blessing (`BLES`)
-55. Graduation (`GRAD`)
-56. Retirement (`RETI`)
-57. Annulment (`ANUL`)
-58. Divorce filed (`DIVF`)
-59. Marriage licence (`MARL`)
-60. Marriage settlement (`MARS`)
-61. Dual years (`11 FEB 1750/51`)
-62. Date phrases (`INT 1900 (…)`, `(…)`)
-63. `@@` escaping in values
-64. Multimedia links (`OBJE`)
-65. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
-66. Associates (`ASSO` with `RELA`): godparents, witnesses
-67. Aliases (`ALIA`)
-68. Physical description (`DSCR`)
-69. Number of children (`NCHI`)
-70. Number of marriages (`NMR`)
-71. Possessions (`PROP`)
-72. Caste (`CAST`)
-73. Identification number (`IDNO`)
-74. Social security number (`SSN`)
-75. Phonetic name (`FONE`)
-76. Romanized name (`ROMN`)
-77. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
-78. Export date (`HEAD` / `DATE`)
-79. File language (`HEAD` / `LANG`)
-80. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
-81. Submitter (`SUBM`)
-82. Last change date (`CHAN`)
-83. Unique identifiers (`UID`, `_UID`)
-84. Record identifiers (`REFN`, `RIN`)
-85. Married surname custom tag (`_MARNM`)
-86. UTF-16 files
-87. ANSEL character encoding
-88. Julian calendar (`@#DJULIAN@`)
-89. Hebrew calendar (`@#DHEBREW@`)
+1. Exact and partial dates (`12 MAR 1890`, `MAR 1890`, `1890`) interpreted as day, month, year
+2. Approximate dates (`ABT`, `CAL`, `EST`)
+3. Before and after dates (`BEF`, `AFT`)
+4. Date ranges (`BET … AND`)
+5. Date periods (`FROM … TO`)
+6. Filiation type (`FAMC` / `PEDI`): birth, adopted, foster
+7. Baptism (`BAPM`)
+8. Christening (`CHR`)
+9. Burial (`BURI`)
+10. Occupation (`OCCU`)
+11. Sosa numbers (ahnentafel) from a chosen root individual
+12. Residence (`RESI`)
+13. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
+14. Source records (`SOUR` record: title, author, publication)
+15. Source citations on life events (`SOUR` with `PAGE`)
+16. Source citations on individuals and families
+17. Repositories (`REPO`)
+18. Citation quality (`QUAY`)
+19. Notes on life events
+20. Divorce (`DIV`)
+21. Privacy restrictions (`RESN`)
+22. Address of an event (`ADDR`)
+23. French Republican calendar (`@#DFRENCH R@`)
+24. Age at an event (`AGE`)
+25. Title of nobility (`TITL`)
+26. Surname prefix (`SPFX`: de, van)
+27. Name prefix (`NPFX`: Dr.)
+28. Name suffix (`NSFX`: Jr.)
+29. Nickname (`NICK`)
+30. Cremation (`CREM`)
+31. Adoption event (`ADOP`)
+32. Custom event (`EVEN` with `TYPE`)
+33. Custom attribute (`FACT` with `TYPE`)
+34. Engagement (`ENGA`)
+35. Marriage banns (`MARB`)
+36. Marriage contract (`MARC`)
+37. Emigration (`EMIG`)
+38. Immigration (`IMMI`)
+39. Naturalization (`NATU`)
+40. Census (`CENS`)
+41. Cause of an event (`CAUS`), e.g. cause of death
+42. Religion (`RELI`)
+43. Education (`EDUC`)
+44. Nationality (`NATI`)
+45. Will (`WILL`)
+46. Probate (`PROB`)
+47. Confirmation (`CONF`)
+48. First communion (`FCOM`)
+49. Ordination (`ORDN`)
+50. Bar mitzvah (`BARM`)
+51. Bat mitzvah (`BASM`)
+52. Blessing (`BLES`)
+53. Graduation (`GRAD`)
+54. Retirement (`RETI`)
+55. Annulment (`ANUL`)
+56. Divorce filed (`DIVF`)
+57. Marriage licence (`MARL`)
+58. Marriage settlement (`MARS`)
+59. Dual years (`11 FEB 1750/51`)
+60. Date phrases (`INT 1900 (…)`, `(…)`)
+61. `@@` escaping in values
+62. Multimedia links (`OBJE`)
+63. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
+64. Associates (`ASSO` with `RELA`): godparents, witnesses
+65. Aliases (`ALIA`)
+66. Physical description (`DSCR`)
+67. Number of children (`NCHI`)
+68. Number of marriages (`NMR`)
+69. Possessions (`PROP`)
+70. Caste (`CAST`)
+71. Identification number (`IDNO`)
+72. Social security number (`SSN`)
+73. Phonetic name (`FONE`)
+74. Romanized name (`ROMN`)
+75. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
+76. Export date (`HEAD` / `DATE`)
+77. File language (`HEAD` / `LANG`)
+78. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
+79. Submitter (`SUBM`)
+80. Last change date (`CHAN`)
+81. Unique identifiers (`UID`, `_UID`)
+82. Record identifiers (`REFN`, `RIN`)
+83. Married surname custom tag (`_MARNM`)
+84. UTF-16 files
+85. ANSEL character encoding
+86. Julian calendar (`@#DJULIAN@`)
+87. Hebrew calendar (`@#DHEBREW@`)
