@@ -71,16 +71,28 @@ interface LinkRoute {
   readonly anchors: readonly Anchor[];
 }
 
+/** Individuals to show: an individual and their descendants, or any set of individuals. */
+export type LayoutRestriction =
+  { readonly descendantsOf: string } | { readonly individualIds: ReadonlySet<string> };
+
 /**
  * Places every individual in the column of their generation, youngest generation first.
  *
- * @param ancestorId restricts the layout to this individual and their descendants, who keep the
- * generation they have in the whole family tree
+ * @param restriction restricts the layout to some individuals, who keep the generation they have
+ * in the whole family tree
  */
-export function layOutGenerations(familyTree: FamilyTree, ancestorId?: string): GenerationLayout {
+export function layOutGenerations(
+  familyTree: FamilyTree,
+  restriction?: LayoutRestriction,
+): GenerationLayout {
   const families = resolveFamilyLinks(familyTree);
   const members = new Map<string, PlacedMember>();
-  const shownIds = ancestorId === undefined ? undefined : withDescendants(ancestorId, families);
+  const shownIds =
+    restriction === undefined
+      ? undefined
+      : 'descendantsOf' in restriction
+        ? withDescendants(restriction.descendantsOf, families)
+        : restriction.individualIds;
   const relatedBlocks = assignGenerations(
     familyTree.individuals.map(({ id }) => id),
     families,

@@ -132,7 +132,14 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
   // Remembers the family tree too: another file can use the same ids.
   const [ancestor, setAncestor] = useState<{ familyTree: FamilyTree; id: string }>();
   const ancestorId = ancestor?.familyTree === familyTree ? ancestor.id : undefined;
-  const layout = useMemo(() => layOutGenerations(familyTree, ancestorId), [familyTree, ancestorId]);
+  const layout = useMemo(
+    () =>
+      layOutGenerations(
+        familyTree,
+        ancestorId === undefined ? undefined : { descendantsOf: ancestorId },
+      ),
+    [familyTree, ancestorId],
+  );
   const ancestorCard = layout.cards.find(({ individual }) => individual.id === ancestorId);
 
   const showDescendants = useCallback(

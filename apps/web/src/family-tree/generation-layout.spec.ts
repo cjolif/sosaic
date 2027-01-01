@@ -126,7 +126,7 @@ describe('layOutGenerations', () => {
       ['uncle', 'aunt', 'cousin'],
       ['child', 'spouse', 'grandchild'],
     ]);
-    const layout = layOutGenerations(familyTree, 'uncle');
+    const layout = layOutGenerations(familyTree, { descendantsOf: 'uncle' });
     const whole = layOutGenerations(familyTree);
 
     expect(layout.cards.map(({ individual }) => individual.id)).toEqual(['uncle', 'cousin']);
@@ -134,5 +134,24 @@ describe('layOutGenerations', () => {
     expect(cardOf(layout, 'cousin').generation).toBe(cardOf(whole, 'cousin').generation);
     expect(layout).toMatchObject({ firstGeneration: 2, generationCount: 2 });
     expect(cardOf(layout, 'cousin').x).toBe(columnX(0));
+  });
+
+  it('restricts the layout to some individuals', () => {
+    const familyTree = familyTreeOf([
+      ['grandfather', 'grandmother', 'father', 'uncle'],
+      ['father', 'mother', 'child'],
+    ]);
+    const layout = layOutGenerations(familyTree, {
+      individualIds: new Set(['grandfather', 'father', 'child']),
+    });
+    const whole = layOutGenerations(familyTree);
+
+    expect(layout.cards.map(({ individual }) => individual.id).sort()).toEqual([
+      'child',
+      'father',
+      'grandfather',
+    ]);
+    expect(layout.links.map(({ childId }) => childId).sort()).toEqual(['child', 'father']);
+    expect(cardOf(layout, 'grandfather').generation).toBe(cardOf(whole, 'grandfather').generation);
   });
 });
