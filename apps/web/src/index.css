@@ -1,0 +1,18 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  --color-border: color-mix(in srgb, currentColor 20%, transparent);
+  --color-muted: color-mix(in srgb, currentColor 65%, transparent);
+  --color-accent: #2f6f4f;
+  --color-selected: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  --space: 0.5rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}

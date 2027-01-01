@@ -1,0 +1,53 @@
+import type { FamilyTree, Individual } from '@sosaic/gedcom';
+import { describe, expect, it } from 'vitest';
+import { FamilyTreeIndex } from './family-tree-index';
+
+const individual = (id: string, links: Partial<Individual> = {}): Individual => ({
+  id,
+  name: { full: id },
+  sex: 'U',
+  notes: [],
+  childInFamilyIds: [],
+  spouseInFamilyIds: [],
+  ...links,
+});
+
+const familyTree: FamilyTree = {
+  header: {},
+  individuals: [
+    individual('@FATHER@', { spouseInFamilyIds: ['@F1@'] }),
+    individual('@MOTHER@', { spouseInFamilyIds: ['@F1@'] }),
+    individual('@CHILD@', { childInFamilyIds: ['@F1@', '@MISSING@'] }),
+  ],
+  families: [
+    { id: '@F1@', husbandId: '@FATHER@', wifeId: '@MOTHER@', childIds: ['@CHILD@', '@GHOST@'] },
+  ],
+};
+
+describe('FamilyTreeIndex', () => {
+  const index = new FamilyTreeIndex(familyTree);
+  const names = (individuals: readonly Individual[]) => individuals.map(({ id }) => id);
+
+  it('finds an individual by id', () => {
+    expect(index.individual('@CHILD@')?.id).toBe('@CHILD@');
+    expect(index.individual('@UNKNOWN@')).toBeUndefined();
+  });
+
+  it('resolves parents, ignoring dangling references', () => {
+    const relatives = index.relativesOf(
+      individual('@CHILD@', { childInFamilyIds: ['@F1@', '@MISSING@'] }),
+    );
+
+    expect(names(relatives.parents)).toEqual(['@FATHER@', '@MOTHER@']);
+    expect(relatives.spouses).toEqual([]);
+  });
+
+  it('resolves spouses and children', () => {
+    const father = index.individual('@FATHER@');
+    if (!father) throw new Error('fixture');
+    const relatives = index.relativesOf(father);
+
+    expect(names(relatives.spouses)).toEqual(['@MOTHER@']);
+    expect(names(relatives.children)).toEqual(['@CHILD@']);
+  });
+});

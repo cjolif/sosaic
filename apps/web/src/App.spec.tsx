@@ -1,0 +1,81 @@
+import type { FamilyTree } from '@sosaic/gedcom';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+
+const familyTree: FamilyTree = {
+  header: { gedcomVersion: '5.5.1' },
+  individuals: [
+    {
+      id: '@I1@',
+      name: { full: 'Jean Martin', given: 'Jean', surname: 'Martin' },
+      sex: 'M',
+      birth: { date: '12 MAR 1890', place: 'Lyon' },
+      notes: ['Printer'],
+      childInFamilyIds: [],
+      spouseInFamilyIds: ['@F1@'],
+    },
+    {
+      id: '@I2@',
+      name: { full: 'Paul Martin', given: 'Paul', surname: 'Martin' },
+      sex: 'M',
+      notes: [],
+      childInFamilyIds: ['@F1@'],
+      spouseInFamilyIds: [],
+    },
+  ],
+  families: [{ id: '@F1@', husbandId: '@I1@', childIds: ['@I2@'] }],
+};
+
+const gedcomFile = new File(['0 HEAD'], 'tree.ged');
+
+function mockFetch(status: number, body: unknown) {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body, { status })));
+}
+
+describe('App', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lists the individuals of an uploaded GEDCOM file and navigates between relatives', async () => {
+    mockFetch(200, familyTree);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+    await user.click(await screen.findByRole('button', { name: /Paul Martin/ }));
+
+    const details = screen.getByRole('article');
+    expect(within(details).getByRole('heading', { name: 'Paul Martin' })).toBeInTheDocument();
+
+    await user.click(within(details).getByRole('button', { name: 'Jean Martin' }));
+
+    expect(within(details).getByRole('heading', { name: 'Jean Martin' })).toBeInTheDocument();
+    expect(within(details).getByText('12 MAR 1890, Lyon')).toBeInTheDocument();
+    expect(within(details).getByText('Printer')).toBeInTheDocument();
+  });
+
+  it('filters individuals by name', async () => {
+    mockFetch(200, familyTree);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+    await user.type(await screen.findByRole('searchbox'), 'paul');
+
+    expect(screen.getByRole('button', { name: /Paul Martin/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Jean Martin/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the error returned by the API', async () => {
+    mockFetch(422, { message: 'Not a GEDCOM file: it must start with a HEAD record' });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not a GEDCOM file');
+  });
+});

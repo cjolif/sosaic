@@ -1,0 +1,39 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  min-height: 0;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space);
+  width: 100%;
+  padding: var(--space);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover,
+.item[aria-pressed='true'] {
+  background: var(--color-selected);
+}
+
+.lifespan {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
