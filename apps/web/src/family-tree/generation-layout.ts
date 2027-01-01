@@ -69,7 +69,7 @@ interface LinkRoute {
   readonly anchors: readonly Anchor[];
 }
 
-/** Places every individual in the column of their generation, oldest generation first. */
+/** Places every individual in the column of their generation, youngest generation first. */
 export function layOutGenerations(familyTree: FamilyTree): GenerationLayout {
   const families = resolveFamilyLinks(familyTree);
   const members = new Map<string, PlacedMember>();
@@ -169,10 +169,10 @@ function linkStarts(parents: readonly PlacedMember[]): readonly Anchor[] {
 }
 
 function crossedGenerations(parent: Block, child: Block): readonly Anchor[] {
-  const count = child.generation - parent.generation - 1;
+  const count = parent.generation - child.generation - 1;
   return Array.from({ length: count }, (_, index) => ({
     block: {
-      generation: parent.generation + index + 1,
+      generation: parent.generation - index - 1,
       height: 0,
       y: 0,
       older: [],
@@ -195,7 +195,8 @@ function connect(anchors: readonly Anchor[]): void {
 /** Places related blocks below `top` and returns the bottom of the lowest one. */
 function arrange(blocks: readonly Block[], top: number): number {
   const generations = Map.groupBy(connectedBlocks(blocks), ({ generation }) => generation);
-  const columns = [...generations.entries()].sort(([a], [b]) => a - b).map(([, column]) => column);
+  // Oldest generation first.
+  const columns = [...generations.entries()].sort(([a], [b]) => b - a).map(([, column]) => column);
   for (const column of columns) {
     stack(column, () => 0);
   }
@@ -283,12 +284,12 @@ function toChildLink({ familyId, childId, anchors }: LinkRoute): ChildLink {
     points: anchors.flatMap(({ block, offset }, index) => {
       const x = generationX(block.generation);
       const y = block.y + offset;
-      const start = { x, y };
-      const end = { x: x + CARD_WIDTH, y };
+      const left = { x, y };
+      const right = { x: x + CARD_WIDTH, y };
       if (index === 0) {
-        return [end];
+        return [left];
       }
-      return index === last ? [start] : [start, end];
+      return index === last ? [right] : [right, left];
     }),
     skipsGenerations: anchors.length > 2,
   };

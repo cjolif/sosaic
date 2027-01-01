@@ -34,14 +34,14 @@ describe('layOutGenerations', () => {
     });
   });
 
-  it('places generations from left to right and children around the middle of their parents', () => {
+  it('places the youngest generation on the left and children around the middle of their parents', () => {
     const layout = layOutGenerations(familyTreeOf([['father', 'mother', 'son', 'daughter']]));
     const centerOf = (...ids: string[]) =>
       ids.reduce((sum, id) => sum + cardOf(layout, id).y, 0) / ids.length;
 
     expect(layout.generationCount).toBe(2);
-    expect(cardOf(layout, 'father').x).toBe(generationX(1));
-    expect(cardOf(layout, 'son').x).toBe(generationX(2));
+    expect(cardOf(layout, 'father').x).toBe(generationX(2));
+    expect(cardOf(layout, 'son').x).toBe(generationX(1));
     expect(centerOf('father', 'mother')).toBeCloseTo(centerOf('son', 'daughter'));
     expectNoOverlap(layout);
   });
@@ -54,10 +54,10 @@ describe('layOutGenerations', () => {
     expect(link).toMatchObject({ familyId: 'F1', childId: 'child', skipsGenerations: false });
     expect(link?.points).toEqual([
       {
-        x: generationX(1) + CARD_WIDTH,
+        x: generationX(2),
         y: (cardOf(layout, 'father').y + cardOf(layout, 'mother').y + CARD_HEIGHT) / 2,
       },
-      { x: generationX(2), y: cardOf(layout, 'child').y + CARD_HEIGHT / 2 },
+      { x: generationX(1) + CARD_WIDTH, y: cardOf(layout, 'child').y + CARD_HEIGHT / 2 },
     ]);
   });
 
@@ -71,7 +71,7 @@ describe('layOutGenerations', () => {
     );
     const link = layout.links.find(({ childId }) => childId === 'uncle');
     const father = cardOf(layout, 'father');
-    const crossing = link?.points.filter(({ x }) => x === generationX(2));
+    const crossing = link?.points.filter(({ x }) => x === generationX(3));
 
     expect(link?.skipsGenerations).toBe(true);
     expect(crossing).toHaveLength(1);

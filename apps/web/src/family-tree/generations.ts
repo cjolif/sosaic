@@ -4,7 +4,7 @@ import { findLoop } from './find-loop';
 /** Individuals linked by marriage, spouses next to each other. They share a generation. */
 export interface SpouseGroup {
   readonly memberIds: readonly string[];
-  /** 1 is the oldest generation among related individuals. */
+  /** 1 is the youngest generation among related individuals. */
   readonly generation: number;
 }
 
@@ -17,6 +17,7 @@ interface GroupNode {
   height: number;
   /** Position among all groups, parents first. */
   rank: number;
+  /** Counted from the oldest to the youngest until the groups are returned. */
   generation: number | undefined;
 }
 
@@ -24,7 +25,7 @@ interface GroupNode {
  * Assigns a generation to every individual and returns one list of spouse groups per set of
  * related individuals.
  *
- * Children always come after their parents, and right after them whenever possible. When an
+ * Parents always come after their children, and right after them whenever possible. When an
  * ancestor is reached through paths of different lengths, the longest one sets the generation and
  * the shorter one skips generations, as close to that ancestor as possible.
  */
@@ -166,13 +167,13 @@ function settleRelated(youngest: GroupNode): readonly SpouseGroup[] {
     }
   }
 
-  const oldest = settled.reduce(
-    (minimum, { generation = 0 }) => Math.min(minimum, generation),
-    Infinity,
+  const last = settled.reduce(
+    (maximum, { generation = 0 }) => Math.max(maximum, generation),
+    -Infinity,
   );
   return settled.map(({ memberIds, generation = 0 }) => ({
     memberIds,
-    generation: generation - oldest + 1,
+    generation: last - generation + 1,
   }));
 }
 

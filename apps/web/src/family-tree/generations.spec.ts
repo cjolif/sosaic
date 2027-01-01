@@ -20,16 +20,16 @@ function generationsOf(families: readonly FamilyFixture[], otherIds: readonly st
 }
 
 describe('assignGenerations', () => {
-  it('numbers generations from the oldest one', () => {
+  it('numbers generations from the youngest one', () => {
     expect(
       generationsOf([
         ['grandfather', 'grandmother', 'father', 'aunt'],
         ['father', 'mother', 'child'],
       ]),
-    ).toEqual({ grandfather: 1, grandmother: 1, father: 2, mother: 2, aunt: 2, child: 3 });
+    ).toEqual({ grandfather: 3, grandmother: 3, father: 2, mother: 2, aunt: 2, child: 1 });
   });
 
-  it('puts the parents of a spouse right before them, however deep the other lineage is', () => {
+  it('puts the parents of a spouse right after them, however deep the other lineage is', () => {
     expect(
       generationsOf([
         ['a1', undefined, 'a2'],
@@ -37,7 +37,7 @@ describe('assignGenerations', () => {
         ['a3', 'wife', 'child'],
         ['father-in-law', undefined, 'wife', 'sister-in-law'],
       ]),
-    ).toMatchObject({ a1: 1, a3: 3, wife: 3, 'father-in-law': 2, 'sister-in-law': 3 });
+    ).toMatchObject({ a1: 4, a3: 2, wife: 2, 'father-in-law': 3, 'sister-in-law': 2 });
   });
 
   it('puts an individual married twice between their spouses', () => {
@@ -46,7 +46,7 @@ describe('assignGenerations', () => {
       ['husband', 'second wife', 'younger'],
     ]);
 
-    expect(groups?.find(({ generation }) => generation === 1)?.memberIds).toEqual([
+    expect(groups?.find(({ generation }) => generation === 2)?.memberIds).toEqual([
       'first wife',
       'husband',
       'second wife',
@@ -66,17 +66,17 @@ describe('assignGenerations', () => {
     ]);
 
     expect(generations).toEqual({
-      ancestor: 1,
-      childless: 2,
-      w1: 2,
-      w2: 3,
+      ancestor: 7,
+      childless: 6,
+      w1: 6,
+      w2: 5,
       w3: 4,
-      w4: 5,
-      wife: 6,
+      w4: 3,
+      wife: 2,
       h1: 4,
-      h2: 5,
-      husband: 6,
-      child: 7,
+      h2: 3,
+      husband: 2,
+      child: 1,
     });
   });
 
@@ -87,7 +87,7 @@ describe('assignGenerations', () => {
         ['father', undefined, 'niece'],
         ['uncle', 'niece', 'child'],
       ]),
-    ).toEqual({ grandfather: 1, father: 2, uncle: 3, niece: 3, child: 4 });
+    ).toEqual({ grandfather: 4, father: 3, uncle: 2, niece: 2, child: 1 });
   });
 
   it('separates spouses when one descends from the other', () => {
@@ -96,7 +96,7 @@ describe('assignGenerations', () => {
         ['father', 'mother', 'daughter'],
         ['father', 'daughter', 'child'],
       ]),
-    ).toEqual({ father: 1, mother: 1, daughter: 2, child: 3 });
+    ).toEqual({ father: 3, mother: 3, daughter: 2, child: 1 });
   });
 
   it('separates spouses when marriages between two families contradict each other', () => {
@@ -107,7 +107,7 @@ describe('assignGenerations', () => {
       ['father', 'daughter'],
     ]);
 
-    expect(generations).toEqual({ father: 1, son: 2, widow: 2, daughter: 3 });
+    expect(generations).toEqual({ father: 3, son: 2, widow: 2, daughter: 1 });
   });
 
   it('numbers unrelated individuals separately', () => {
@@ -120,7 +120,7 @@ describe('assignGenerations', () => {
     );
 
     expect(unrelated).toHaveLength(3);
-    expect(generationsOf([['a', undefined, 'b']], ['alone'])).toEqual({ a: 1, b: 2, alone: 1 });
+    expect(generationsOf([['a', undefined, 'b']], ['alone'])).toEqual({ a: 2, b: 1, alone: 1 });
   });
 
   it('survives individuals who are their own ancestor', () => {
@@ -150,5 +150,5 @@ function generationsOfChain(depth: number): number | undefined {
   }));
   return assignGenerations(ids, families)
     .flat()
-    .find(({ memberIds }) => memberIds.includes(`i${depth - 1}`))?.generation;
+    .find(({ memberIds }) => memberIds.includes('i0'))?.generation;
 }

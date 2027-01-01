@@ -18,7 +18,7 @@ The same words are used in the code, the API and the UI.
 | Filiation        | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                                                   |
 | Life event       | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
 | Event date       | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                                                      |
-| Generation       | Rank of an individual in the family tree, 1 being the oldest. Spouses share a generation.                                                                                                            |
+| Generation       | Rank of an individual in the family tree, 1 being the youngest. Spouses share a generation.                                                                                                          |
 | GEDCOM structure | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                                                                                                            |
 | Sosa number      | Ahnentafel number of an ancestor of the Sosa root: root = 1, father of n = 2n, mother of n = 2n + 1. Only birth parents are numbered; an ancestor reached through several lines has several numbers. |
 | Sosa root        | The individual whose ancestors are numbered. By default the one born most recently.                                                                                                                  |
@@ -76,7 +76,7 @@ Open the web application and load `packages/gedcom/fixtures/sample.ged` to try i
 
 ### Tree
 
-The tree shows one column per generation, the oldest on the left. An individual appears once: when
+The tree shows one column per generation, the youngest on the left. An individual appears once: when
 an ancestor is reached through paths of different lengths, the longest one sets the generation and
 a dashed line marks the generations skipped by the shorter one.
 
