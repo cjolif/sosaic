@@ -32,7 +32,7 @@ describe('parseFamilyTree', () => {
         place: 'Paris, France',
       },
       notes: ['Worked as a printer\nin Lyon before moving to Paris.'],
-      childInFamilyIds: [],
+      childInFamilies: [],
       spouseInFamilyIds: ['@F1@'],
     });
   });
@@ -76,6 +76,39 @@ describe('parseFamilyTree', () => {
     const elise = parseFamilyTree(sample).individuals.find(({ id }) => id === '@I2@');
 
     expect(elise?.birth?.date).toEqual({ kind: 'about', text: 'ABT 1895', date: { year: 1895 } });
+  });
+
+  describe('filiation', () => {
+    const filiationOf = (...pedigree: string[]) =>
+      parseFamilyTree(gedcom('0 @I1@ INDI', '1 FAMC @F1@', ...pedigree)).individuals[0]
+        ?.childInFamilies;
+
+    it.each([
+      ['birth', 'birth'],
+      ['adopted', 'adopted'],
+      ['foster', 'foster'],
+      ['sealing', 'sealing'],
+      ['ADOPTED', 'adopted'],
+      ['OTHER', 'other'],
+      ['stepchild', 'other'],
+    ])('reads PEDI %s as %s', (pedigree, filiation) => {
+      expect(filiationOf(`2 PEDI ${pedigree}`)).toEqual([{ familyId: '@F1@', filiation }]);
+    });
+
+    it('is unknown without PEDI', () => {
+      expect(filiationOf()).toEqual([{ familyId: '@F1@', filiation: 'unknown' }]);
+    });
+
+    it('keeps a filiation per family', () => {
+      const [individual] = parseFamilyTree(
+        gedcom('0 @I1@ INDI', '1 FAMC @F1@', '2 PEDI birth', '1 FAMC @F2@', '2 PEDI adopted'),
+      ).individuals;
+
+      expect(individual?.childInFamilies).toEqual([
+        { familyId: '@F1@', filiation: 'birth' },
+        { familyId: '@F2@', filiation: 'adopted' },
+      ]);
+    });
   });
 
   describe('shared notes', () => {

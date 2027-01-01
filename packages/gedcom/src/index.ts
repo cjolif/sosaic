@@ -1,8 +1,10 @@
 export type {
   CalendarDate,
+  ChildInFamily,
   EventDate,
   Family,
   FamilyTree,
+  Filiation,
   GedcomHeader,
   Individual,
   LifeEvent,

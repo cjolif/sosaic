@@ -1,4 +1,4 @@
-import type { Individual, LifeEvent } from '@sosaic/gedcom';
+import type { Filiation, Individual, LifeEvent } from '@sosaic/gedcom';
 import type { Relatives } from '../family-tree/family-tree-index';
 import styles from './IndividualDetails.module.css';
 
@@ -15,6 +15,21 @@ const SEX_LABELS: Record<Individual['sex'], string> = {
   U: 'Unknown',
 };
 
+/** Qualifier shown after a parent's name; birth parents need none. */
+const FILIATION_LABELS: Record<Filiation, string | undefined> = {
+  birth: undefined,
+  unknown: undefined,
+  adopted: 'adoptive',
+  foster: 'foster',
+  sealing: 'sealing',
+  other: 'other filiation',
+};
+
+interface Relative {
+  readonly individual: Individual;
+  readonly qualifier?: string | undefined;
+}
+
 function formatEvent(event: LifeEvent | undefined): string | undefined {
   const parts = [event?.date?.text, event?.place].filter(Boolean);
   return parts.length > 0 ? parts.join(', ') : undefined;
@@ -22,21 +37,21 @@ function formatEvent(event: LifeEvent | undefined): string | undefined {
 
 function RelativeList({
   title,
-  individuals,
+  relatives,
   onSelect,
 }: {
   readonly title: string;
-  readonly individuals: readonly Individual[];
+  readonly relatives: readonly Relative[];
   readonly onSelect: (id: string) => void;
 }) {
-  if (individuals.length === 0) {
+  if (relatives.length === 0) {
     return null;
   }
   return (
     <div>
       <h3>{title}</h3>
       <ul className={styles.relatives}>
-        {individuals.map((relative) => (
+        {relatives.map(({ individual: relative, qualifier }) => (
           <li key={relative.id}>
             <button
               type="button"
@@ -47,6 +62,7 @@ function RelativeList({
             >
               {relative.name.full}
             </button>
+            {qualifier && <span className={styles.qualifier}> ({qualifier})</span>}
           </li>
         ))}
       </ul>
@@ -74,9 +90,24 @@ export function IndividualDetails({ individual, relatives, onSelect }: Individua
           ),
         )}
       </dl>
-      <RelativeList title="Parents" individuals={relatives.parents} onSelect={onSelect} />
-      <RelativeList title="Spouses" individuals={relatives.spouses} onSelect={onSelect} />
-      <RelativeList title="Children" individuals={relatives.children} onSelect={onSelect} />
+      <RelativeList
+        title="Parents"
+        relatives={relatives.parents.map(({ individual: parent, filiation }) => ({
+          individual: parent,
+          qualifier: FILIATION_LABELS[filiation],
+        }))}
+        onSelect={onSelect}
+      />
+      <RelativeList
+        title="Spouses"
+        relatives={relatives.spouses.map((spouse) => ({ individual: spouse }))}
+        onSelect={onSelect}
+      />
+      <RelativeList
+        title="Children"
+        relatives={relatives.children.map((child) => ({ individual: child }))}
+        onSelect={onSelect}
+      />
       {individual.notes.length > 0 && (
         <div>
           <h3>Notes</h3>

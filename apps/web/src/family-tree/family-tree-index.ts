@@ -1,7 +1,12 @@
-import type { Family, FamilyTree, Individual } from '@sosaic/gedcom';
+import type { Family, FamilyTree, Filiation, Individual } from '@sosaic/gedcom';
+
+export interface Parent {
+  readonly individual: Individual;
+  readonly filiation: Filiation;
+}
 
 export interface Relatives {
-  readonly parents: readonly Individual[];
+  readonly parents: readonly Parent[];
   readonly spouses: readonly Individual[];
   readonly children: readonly Individual[];
 }
@@ -28,11 +33,18 @@ export class FamilyTreeIndex {
     const individuals = (ids: readonly (string | undefined)[]) =>
       ids.flatMap((id) => (id === undefined ? [] : (this.individualsById.get(id) ?? [])));
 
-    const parentFamilies = families(individual.childInFamilyIds);
     const spouseFamilies = families(individual.spouseInFamilyIds);
 
     return {
-      parents: individuals(parentFamilies.flatMap((family) => [family.husbandId, family.wifeId])),
+      parents: individual.childInFamilies.flatMap(({ familyId, filiation }) => {
+        const family = this.familiesById.get(familyId);
+        return family
+          ? individuals([family.husbandId, family.wifeId]).map((parent) => ({
+              individual: parent,
+              filiation,
+            }))
+          : [];
+      }),
       spouses: individuals(
         spouseFamilies
           .flatMap((family) => [family.husbandId, family.wifeId])

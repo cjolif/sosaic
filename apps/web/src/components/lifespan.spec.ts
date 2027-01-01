@@ -7,7 +7,7 @@ const individual = (dates: { birth?: EventDate; death?: EventDate }): Individual
   name: { full: 'Jean Martin' },
   sex: 'M',
   notes: [],
-  childInFamilyIds: [],
+  childInFamilies: [],
   spouseInFamilyIds: [],
   ...(dates.birth && { birth: { date: dates.birth } }),
   ...(dates.death && { death: { date: dates.death } }),

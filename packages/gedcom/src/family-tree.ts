@@ -39,6 +39,17 @@ export interface PersonalName {
   readonly surname?: string;
 }
 
+/**
+ * How a child relates to the parents of a family (GEDCOM PEDI). `unknown` when the file does not
+ * say, which most software does for birth children; `other` for values GEDCOM does not define.
+ */
+export type Filiation = 'birth' | 'adopted' | 'foster' | 'sealing' | 'other' | 'unknown';
+
+export interface ChildInFamily {
+  readonly familyId: string;
+  readonly filiation: Filiation;
+}
+
 export interface Individual {
   readonly id: string;
   readonly name: PersonalName;
@@ -47,7 +58,7 @@ export interface Individual {
   readonly death?: LifeEvent;
   readonly notes: readonly string[];
   /** Families in which the individual is a child (FAMC). */
-  readonly childInFamilyIds: readonly string[];
+  readonly childInFamilies: readonly ChildInFamily[];
   /** Families in which the individual is a spouse (FAMS). */
   readonly spouseInFamilyIds: readonly string[];
 }

@@ -15,6 +15,7 @@ The same words are used in the code, the API and the UI.
 | Family tree      | Everything read from a GEDCOM file: its header, individuals and families.                                       |
 | Individual       | A person (GEDCOM `INDI` record).                                                                                |
 | Family           | A couple and their children (GEDCOM `FAM` record).                                                              |
+| Filiation        | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.              |
 | Life event       | A dated and located event of an individual or family: birth, death, marriage.                                   |
 | Event date       | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period. |
 | GEDCOM structure | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                       |

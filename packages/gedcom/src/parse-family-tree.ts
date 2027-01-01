@@ -1,6 +1,8 @@
 import type {
+  ChildInFamily,
   Family,
   FamilyTree,
+  Filiation,
   GedcomHeader,
   Individual,
   LifeEvent,
@@ -94,6 +96,26 @@ function toPersonalName(nameNode: GedcomStructure | undefined): PersonalName {
   };
 }
 
+const FILIATIONS: readonly Filiation[] = ['birth', 'adopted', 'foster', 'sealing'];
+
+function toFiliation(pedigree: string | undefined): Filiation {
+  if (pedigree === undefined) {
+    return 'unknown';
+  }
+  const normalized = pedigree.trim().toLowerCase();
+  return FILIATIONS.find((filiation) => filiation === normalized) ?? 'other';
+}
+
+function toChildInFamilies(node: GedcomStructure): ChildInFamily[] {
+  return node.children
+    .filter((candidate) => candidate.tag === 'FAMC')
+    .flatMap((famc) =>
+      famc.pointer === undefined
+        ? []
+        : [{ familyId: famc.pointer, filiation: toFiliation(childValue(famc, 'PEDI')) }],
+    );
+}
+
 function toSex(value: string | undefined): Sex {
   const normalized = value?.trim().toUpperCase();
   return normalized === 'M' || normalized === 'F' || normalized === 'X' ? normalized : 'U';
@@ -110,7 +132,7 @@ function toIndividual(
     ...optional('birth', toLifeEvent(child(node, 'BIRT'))),
     ...optional('death', toLifeEvent(child(node, 'DEAT'))),
     notes: toNotes(node, sharedNotes),
-    childInFamilyIds: childPointers(node, 'FAMC'),
+    childInFamilies: toChildInFamilies(node),
     spouseInFamilyIds: childPointers(node, 'FAMS'),
   };
 }

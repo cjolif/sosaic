@@ -16,7 +16,7 @@ const familyTree: FamilyTree = {
         place: 'Lyon',
       },
       notes: ['Printer'],
-      childInFamilyIds: [],
+      childInFamilies: [],
       spouseInFamilyIds: ['@F1@'],
     },
     {
@@ -24,7 +24,7 @@ const familyTree: FamilyTree = {
       name: { full: 'Paul Martin', given: 'Paul', surname: 'Martin' },
       sex: 'M',
       notes: [],
-      childInFamilyIds: ['@F1@'],
+      childInFamilies: [{ familyId: '@F1@', filiation: 'adopted' }],
       spouseInFamilyIds: [],
     },
   ],
@@ -54,6 +54,7 @@ describe('App', () => {
 
     const details = screen.getByRole('article');
     expect(within(details).getByRole('heading', { name: 'Paul Martin' })).toBeInTheDocument();
+    expect(within(details).getByText('(adoptive)')).toBeInTheDocument();
 
     await user.click(within(details).getByRole('button', { name: 'Jean Martin' }));
 

@@ -7,7 +7,7 @@ const individual = (id: string, links: Partial<Individual> = {}): Individual => 
   name: { full: id },
   sex: 'U',
   notes: [],
-  childInFamilyIds: [],
+  childInFamilies: [],
   spouseInFamilyIds: [],
   ...links,
 });
@@ -17,10 +17,17 @@ const familyTree: FamilyTree = {
   individuals: [
     individual('@FATHER@', { spouseInFamilyIds: ['@F1@'] }),
     individual('@MOTHER@', { spouseInFamilyIds: ['@F1@'] }),
-    individual('@CHILD@', { childInFamilyIds: ['@F1@', '@MISSING@'] }),
+    individual('@CHILD@', {
+      childInFamilies: [
+        { familyId: '@F1@', filiation: 'birth' },
+        { familyId: '@MISSING@', filiation: 'unknown' },
+      ],
+    }),
+    individual('@ADOPTIVE_MOTHER@', { spouseInFamilyIds: ['@F2@'] }),
   ],
   families: [
     { id: '@F1@', husbandId: '@FATHER@', wifeId: '@MOTHER@', childIds: ['@CHILD@', '@GHOST@'] },
+    { id: '@F2@', wifeId: '@ADOPTIVE_MOTHER@', childIds: ['@CHILD@'] },
   ],
 };
 
@@ -34,12 +41,32 @@ describe('FamilyTreeIndex', () => {
   });
 
   it('resolves parents, ignoring dangling references', () => {
-    const relatives = index.relativesOf(
-      individual('@CHILD@', { childInFamilyIds: ['@F1@', '@MISSING@'] }),
-    );
+    const child = index.individual('@CHILD@');
+    if (!child) throw new Error('fixture');
+    const relatives = index.relativesOf(child);
 
-    expect(names(relatives.parents)).toEqual(['@FATHER@', '@MOTHER@']);
+    expect(names(relatives.parents.map(({ individual: parent }) => parent))).toEqual([
+      '@FATHER@',
+      '@MOTHER@',
+    ]);
     expect(relatives.spouses).toEqual([]);
+  });
+
+  it('gives each parent the filiation of their family', () => {
+    const child = index.individual('@CHILD@');
+    if (!child) throw new Error('fixture');
+    const relatives = index.relativesOf({
+      ...child,
+      childInFamilies: [...child.childInFamilies, { familyId: '@F2@', filiation: 'adopted' }],
+    });
+
+    expect(
+      relatives.parents.map(({ individual: parent, filiation }) => [parent.id, filiation]),
+    ).toEqual([
+      ['@FATHER@', 'birth'],
+      ['@MOTHER@', 'birth'],
+      ['@ADOPTIVE_MOTHER@', 'adopted'],
+    ]);
   });
 
   it('resolves spouses and children', () => {

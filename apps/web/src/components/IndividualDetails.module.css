@@ -39,3 +39,7 @@
 .note {
   white-space: pre-line;
 }
+
+.qualifier {
+  color: var(--color-muted);
+}
