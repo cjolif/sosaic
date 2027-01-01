@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { FamilyTree } from './family-tree.js';
 import { parseFamilyTree } from './parse-family-tree.js';
 import {
   computeSosaNumbers,
+  findPedigreeCollapse,
   MAX_SOSA_NUMBERS_PER_INDIVIDUAL,
   mostRecentlyBorn,
   sosaGeneration,
@@ -163,6 +165,152 @@ describe('computeSosaNumbers', () => {
     expect(ancestorNumbers).toHaveLength(MAX_SOSA_NUMBERS_PER_INDIVIDUAL);
     expect(ancestorNumbers).toEqual(ancestorNumbers.toSorted((a, b) => (a < b ? -1 : 1)));
     expect(ancestorNumbers[0]).toBe(2n ** 24n);
+  });
+});
+
+describe('findPedigreeCollapse', () => {
+  // The parents of the root are first cousins: the paternal grandfather and the maternal
+  // grandmother are children of Jacques and Anne. Old is the father of Jacques.
+  // Each test adds the paternal grandmother and the family of Old.
+  const cousins = [
+    ...individual('ROOT', '1 FAMC @F1@'),
+    ...individual('FATHER', '1 FAMC @F2@'),
+    ...individual('MOTHER', '1 FAMC @F3@'),
+    ...individual('PATERNAL_GRANDFATHER', '1 FAMC @F4@'),
+    ...individual('MATERNAL_GRANDFATHER'),
+    ...individual('MATERNAL_GRANDMOTHER', '1 FAMC @F4@'),
+    ...individual('JACQUES', '1 FAMC @F5@'),
+    ...individual('ANNE'),
+    ...individual('OLD'),
+    ...family('F1', { husband: 'FATHER', wife: 'MOTHER', children: ['ROOT'] }),
+    ...family('F2', {
+      husband: 'PATERNAL_GRANDFATHER',
+      wife: 'PATERNAL_GRANDMOTHER',
+      children: ['FATHER'],
+    }),
+    ...family('F3', {
+      husband: 'MATERNAL_GRANDFATHER',
+      wife: 'MATERNAL_GRANDMOTHER',
+      children: ['MOTHER'],
+    }),
+    ...family('F4', {
+      husband: 'JACQUES',
+      wife: 'ANNE',
+      children: ['PATERNAL_GRANDFATHER', 'MATERNAL_GRANDMOTHER'],
+    }),
+  ];
+  const sorted = (ids: ReadonlySet<string>) => [...ids].sort();
+
+  it('shows the ancestors reached through several lines and these lines only', () => {
+    const familyTree = gedcom(
+      ...cousins,
+      ...individual('PATERNAL_GRANDMOTHER'),
+      ...family('F5', { husband: 'OLD', children: ['JACQUES'] }),
+    );
+
+    const { meetingPointIds, individualIds } = findPedigreeCollapse(familyTree, '@ROOT@');
+
+    expect(sorted(meetingPointIds)).toEqual(['@ANNE@', '@JACQUES@']);
+    expect(sorted(individualIds)).toEqual([
+      '@ANNE@',
+      '@FATHER@',
+      '@JACQUES@',
+      '@MATERNAL_GRANDMOTHER@',
+      '@MOTHER@',
+      '@PATERNAL_GRANDFATHER@',
+      '@ROOT@',
+    ]);
+  });
+
+  it('goes back further when an ancestor of a meeting point is reached through another line', () => {
+    // The paternal grandmother is also a descendant of Old, through Paul, a brother of Jacques.
+    const familyTree = gedcom(
+      ...cousins,
+      ...individual('PATERNAL_GRANDMOTHER', '1 FAMC @F6@'),
+      ...individual('PAUL', '1 FAMC @F5@'),
+      ...family('F5', { husband: 'OLD', children: ['JACQUES', 'PAUL'] }),
+      ...family('F6', { husband: 'PAUL', children: ['PATERNAL_GRANDMOTHER'] }),
+    );
+
+    const { meetingPointIds, individualIds } = findPedigreeCollapse(familyTree, '@ROOT@');
+
+    expect(sorted(meetingPointIds)).toEqual(['@ANNE@', '@JACQUES@', '@OLD@']);
+    expect(sorted(individualIds)).toEqual([
+      '@ANNE@',
+      '@FATHER@',
+      '@JACQUES@',
+      '@MATERNAL_GRANDMOTHER@',
+      '@MOTHER@',
+      '@OLD@',
+      '@PATERNAL_GRANDFATHER@',
+      '@PATERNAL_GRANDMOTHER@',
+      '@PAUL@',
+      '@ROOT@',
+    ]);
+  });
+
+  it('finds the meeting points of the pedigree collapse sample file', () => {
+    const familyTree = parseFamilyTree(
+      readFileSync(new URL('../fixtures/pedigree-collapse.ged', import.meta.url), 'utf8'),
+    );
+    const root = mostRecentlyBorn(familyTree);
+    const names = (ids: ReadonlySet<string>) =>
+      familyTree.individuals.filter(({ id }) => ids.has(id)).map(({ name }) => name.full);
+    const { meetingPointIds, individualIds } = findPedigreeCollapse(familyTree, root?.id ?? '');
+
+    expect(root?.name.full).toBe('Lucie Bernard');
+    expect(names(meetingPointIds)).toEqual([
+      'Jacques Garnier',
+      'Anne Petit',
+      'Étienne Garnier',
+      'Claire Dubois',
+    ]);
+    expect(
+      familyTree.individuals
+        .filter(({ id }) => !individualIds.has(id))
+        .map(({ name }) => name.full),
+    ).toEqual(['Louis Lambert', 'Rose Moreau', 'Pierre Garnier']);
+  });
+
+  it('is empty when the root descends from every ancestor through a single line', () => {
+    const familyTree = gedcom(
+      ...individual('ROOT', '1 FAMC @F1@'),
+      ...individual('FATHER'),
+      ...individual('MOTHER'),
+      ...family('F1', { husband: 'FATHER', wife: 'MOTHER', children: ['ROOT'] }),
+    );
+
+    expect(findPedigreeCollapse(familyTree, '@ROOT@')).toEqual({
+      meetingPointIds: new Set(),
+      individualIds: new Set(),
+    });
+  });
+
+  it('only follows birth families', () => {
+    // The root is adopted by his own paternal uncle: no line meets.
+    const familyTree = gedcom(
+      ...individual('ROOT', '1 FAMC @F1@', '1 FAMC @F2@', '2 PEDI adopted'),
+      ...individual('FATHER', '1 FAMC @F3@'),
+      ...individual('UNCLE', '1 FAMC @F3@'),
+      ...individual('GRANDFATHER'),
+      ...family('F1', { husband: 'FATHER', children: ['ROOT'] }),
+      ...family('F2', { husband: 'UNCLE', children: ['ROOT'] }),
+      ...family('F3', { husband: 'GRANDFATHER', children: ['FATHER', 'UNCLE'] }),
+    );
+
+    expect(findPedigreeCollapse(familyTree, '@ROOT@').meetingPointIds.size).toBe(0);
+  });
+
+  it('is empty for an unknown root and does not loop on invalid files', () => {
+    const familyTree = gedcom(
+      ...individual('ROOT', '1 FAMC @F1@'),
+      ...individual('FATHER', '1 FAMC @F2@'),
+      ...family('F1', { husband: 'FATHER', children: ['ROOT'] }),
+      ...family('F2', { husband: 'ROOT', children: ['FATHER'] }),
+    );
+
+    expect(findPedigreeCollapse(familyTree, '@NOBODY@').individualIds.size).toBe(0);
+    expect(findPedigreeCollapse(familyTree, '@ROOT@').individualIds.size).toBe(0);
   });
 });
 
