@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { familyTreeOf } from '../family-tree/family-tree-fixtures';
@@ -28,6 +28,17 @@ describe('GenerationView', () => {
       'Generation 3',
     ]);
     expect(screen.getByRole('button', { name: 'child' })).toBeInTheDocument();
+  });
+
+  it('explains the links', () => {
+    renderView();
+
+    const legend = screen.getByRole('list', { name: 'Legend' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Child and parents', expect.stringContaining('Also child and parents')]);
   });
 
   it('selects an individual', async () => {

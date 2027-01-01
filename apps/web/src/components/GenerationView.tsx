@@ -19,6 +19,7 @@ import {
 } from '../family-tree/generation-layout';
 import styles from './GenerationView.module.css';
 import { lifespan } from './lifespan';
+import { LinkLegend } from './LinkLegend';
 import { type Area, intersects, useVisibleArea } from './use-visible-area';
 import { useZoom } from './use-zoom';
 
@@ -209,29 +210,32 @@ export function GenerationView({ familyTree, selectedId, onSelect }: GenerationV
 
   return (
     <section className={styles.view} aria-label="Generations" onKeyDown={handleKeyDown}>
-      <div className={styles.toolbar} role="group" aria-label="Zoom">
-        <button
-          type="button"
-          aria-label="Zoom out"
-          onClick={() => {
-            zoomBy(1 / ZOOM_STEP);
-          }}
-        >
-          −
-        </button>
-        <output className={styles.zoom}>{Math.round(zoom * 100)}%</output>
-        <button
-          type="button"
-          aria-label="Zoom in"
-          onClick={() => {
-            zoomBy(ZOOM_STEP);
-          }}
-        >
-          +
-        </button>
-        <button type="button" onClick={zoomToFit}>
-          Fit
-        </button>
+      <div className={styles.toolbar}>
+        <div className={styles.zoomControls} role="group" aria-label="Zoom">
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => {
+              zoomBy(1 / ZOOM_STEP);
+            }}
+          >
+            −
+          </button>
+          <output className={styles.zoom}>{Math.round(zoom * 100)}%</output>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => {
+              zoomBy(ZOOM_STEP);
+            }}
+          >
+            +
+          </button>
+          <button type="button" onClick={zoomToFit}>
+            Fit
+          </button>
+        </div>
+        <LinkLegend />
       </div>
       <div
         ref={viewportRef}

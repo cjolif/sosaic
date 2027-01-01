@@ -8,6 +8,13 @@
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space) calc(var(--space) * 4);
+}
+
+.zoomControls {
+  display: flex;
   align-items: center;
   gap: var(--space);
 }
@@ -70,13 +77,13 @@
   left: 0;
   overflow: visible;
   fill: none;
-  stroke: light-dark(#666, #aaa);
+  stroke: var(--color-link);
   stroke-width: 1.5;
   pointer-events: none;
 }
 
 .skippingLink {
-  stroke-dasharray: 6 4;
+  stroke-dasharray: var(--link-skipping-dashes);
 }
 
 .card {

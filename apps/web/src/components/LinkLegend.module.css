@@ -1,0 +1,27 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) / 2) calc(var(--space) * 3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+}
+
+.sample {
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-link);
+  stroke-width: 1.5;
+}
+
+.skippingLink {
+  stroke-dasharray: var(--link-skipping-dashes);
+}
