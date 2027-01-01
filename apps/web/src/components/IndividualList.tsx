@@ -2,6 +2,7 @@ import type { Individual, SosaNumbers } from '@sosaic/gedcom';
 import { useMemo, useState } from 'react';
 import styles from './IndividualList.module.css';
 import { lifespan } from './lifespan';
+import { ShownCount } from './ShownCount';
 
 interface IndividualListProps {
   readonly individuals: readonly Individual[];
@@ -44,7 +45,10 @@ export function IndividualList({
 
   return (
     <section className={styles.panel} aria-labelledby="individuals-heading">
-      <h2 id="individuals-heading">Individuals ({individuals.length})</h2>
+      <div className={styles.heading}>
+        <h2 id="individuals-heading">Individuals</h2>
+        <ShownCount shown={visibleIndividuals.length} total={individuals.length} />
+      </div>
       <input
         type="search"
         placeholder="Search by name"

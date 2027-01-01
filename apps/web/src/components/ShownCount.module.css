@@ -1,0 +1,4 @@
+.count {
+  color: var(--color-muted);
+  white-space: nowrap;
+}

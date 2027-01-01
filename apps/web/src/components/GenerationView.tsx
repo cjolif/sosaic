@@ -23,6 +23,7 @@ import {
 import styles from './GenerationView.module.css';
 import { lifespan } from './lifespan';
 import { LinkLegend } from './LinkLegend';
+import { ShownCount } from './ShownCount';
 import { type Area, intersects, useVisibleArea } from './use-visible-area';
 import { useZoom } from './use-zoom';
 
@@ -337,6 +338,7 @@ export function GenerationView({
           </button>
         </div>
         <LinkLegend />
+        <ShownCount shown={layout.cards.length} total={familyTree.individuals.length} />
       </div>
       {ancestorCard && (
         <div className={styles.restriction}>
