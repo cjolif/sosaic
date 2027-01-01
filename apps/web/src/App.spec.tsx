@@ -40,7 +40,11 @@ const familyTree: FamilyTree = {
 const gedcomFile = new File(['0 HEAD'], 'tree.ged');
 
 function mockFetch(status: number, body: unknown) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body, { status })));
+  // A response body can be read once: each call gets its own response.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(Response.json(body, { status }))),
+  );
 }
 
 describe('App', () => {
@@ -82,6 +86,19 @@ describe('App', () => {
 
     expect(screen.getByRole('button', { name: /Paul Martin/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Jean Martin/ })).not.toBeInTheDocument();
+  });
+
+  it('reads a file again when it is picked again', async () => {
+    mockFetch(200, familyTree);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+    await screen.findByRole('region', { name: /Individuals/ });
+
+    mockFetch(422, { message: 'The file changed' });
+    await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The file changed');
   });
 
   it('shows the error returned by the API', async () => {
