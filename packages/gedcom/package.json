@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "GEDCOM parser and family tree domain model",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

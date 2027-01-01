@@ -2,6 +2,7 @@
   "name": "sosaic",
   "private": true,
   "description": "Read and display GEDCOM genealogy files",
+  "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=26"

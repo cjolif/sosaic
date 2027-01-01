@@ -124,3 +124,7 @@ docker compose up --build   # http://localhost:8080
 - Dates are displayed as written in the file (`ABT 1895`, `BET 1900 AND 1910`); they are not
   interpreted yet.
 - Only births, deaths, marriages and notes are read; other events and sources are ignored.
+
+## License
+
+[MIT](LICENSE)
