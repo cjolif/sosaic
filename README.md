@@ -109,6 +109,12 @@ caching.
 | `pnpm typecheck` | TypeScript type checking                                 |
 | `pnpm format`    | Format with Prettier (`format:check` CI)                 |
 
+`pnpm test:e2e` needs a browser, to download once and again when Playwright is updated:
+
+```sh
+pnpm --filter @sosaic/web exec playwright install chromium
+```
+
 ### API configuration
 
 Environment variables, validated at startup:
