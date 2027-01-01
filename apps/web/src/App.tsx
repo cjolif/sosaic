@@ -1,4 +1,4 @@
-import type { FamilyTree } from '@sosaic/gedcom';
+import { computeSosaNumbers, type FamilyTree, mostRecentlyBorn } from '@sosaic/gedcom';
 import { useMemo, useState } from 'react';
 import useSWRMutation from 'swr/mutation';
 import styles from './App.module.css';
@@ -18,12 +18,24 @@ export function App() {
     uploadGedcomFile(arg),
   );
   const [selectedId, setSelectedId] = useState<string>();
+  const [chosenSosaRootId, setChosenSosaRootId] = useState<string>();
 
   const index = useMemo(() => familyTree && new FamilyTreeIndex(familyTree), [familyTree]);
   const selected = selectedId === undefined ? undefined : index?.individual(selectedId);
+  const sosaRoot =
+    (chosenSosaRootId === undefined ? undefined : index?.individual(chosenSosaRootId)) ??
+    (familyTree && mostRecentlyBorn(familyTree));
+  const sosaNumbers = useMemo(
+    () =>
+      familyTree && sosaRoot
+        ? computeSosaNumbers(familyTree, sosaRoot.id)
+        : new Map<string, never>(),
+    [familyTree, sosaRoot],
+  );
 
   const handleFileSelected = (file: File) => {
     setSelectedId(undefined);
+    setChosenSosaRootId(undefined);
     // Errors are rendered from the mutation state.
     trigger(file).catch(() => undefined);
   };
@@ -40,14 +52,38 @@ export function App() {
 
       {index && (
         <main className={styles.content}>
-          <IndividualList
-            individuals={index.familyTree.individuals}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
+          <div className={styles.sidebar}>
+            <p>
+              {sosaRoot ? (
+                <>
+                  Sosa root:{' '}
+                  <button
+                    type="button"
+                    className={styles.link}
+                    onClick={() => {
+                      setSelectedId(sosaRoot.id);
+                    }}
+                  >
+                    {sosaRoot.name.full}
+                  </button>
+                </>
+              ) : (
+                'No Sosa root: set one from the details of an individual.'
+              )}
+            </p>
+            <IndividualList
+              individuals={index.familyTree.individuals}
+              sosaNumbers={sosaNumbers}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+          </div>
           {selected ? (
             <IndividualDetails
               individual={selected}
+              sosaNumbers={sosaNumbers.get(selected.id)}
+              isSosaRoot={selected.id === sosaRoot?.id}
+              onSetSosaRoot={setChosenSosaRootId}
               relatives={index.relativesOf(selected)}
               onSelect={setSelectedId}
             />

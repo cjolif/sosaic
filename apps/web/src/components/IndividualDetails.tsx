@@ -1,9 +1,14 @@
 import type { Filiation, Individual, LifeEvent, LifeEventType } from '@sosaic/gedcom';
 import type { Relatives } from '../family-tree/family-tree-index';
 import styles from './IndividualDetails.module.css';
+import { sosaLabel } from './sosa-label';
 
 interface IndividualDetailsProps {
   readonly individual: Individual;
+  /** Sosa numbers of the individual, undefined when not an ancestor of the Sosa root. */
+  readonly sosaNumbers: readonly bigint[] | undefined;
+  readonly isSosaRoot: boolean;
+  readonly onSetSosaRoot: (id: string) => void;
   readonly relatives: Relatives;
   readonly onSelect: (id: string) => void;
 }
@@ -82,8 +87,16 @@ function RelativeList({
   );
 }
 
-export function IndividualDetails({ individual, relatives, onSelect }: IndividualDetailsProps) {
+export function IndividualDetails({
+  individual,
+  sosaNumbers,
+  isSosaRoot,
+  onSetSosaRoot,
+  relatives,
+  onSelect,
+}: IndividualDetailsProps) {
   const facts: [string, string][] = [
+    ...(sosaNumbers ? [['Sosa', sosaLabel(sosaNumbers)] as [string, string]] : []),
     ['Sex', SEX_LABELS[individual.sex]],
     ...individual.events.map((event): [string, string] => [
       EVENT_LABELS[event.type],
@@ -94,6 +107,18 @@ export function IndividualDetails({ individual, relatives, onSelect }: Individua
   return (
     <article className={styles.details} aria-labelledby="individual-heading">
       <h2 id="individual-heading">{individual.name.full}</h2>
+      {isSosaRoot ? (
+        <p className={styles.qualifier}>Sosa root</p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            onSetSosaRoot(individual.id);
+          }}
+        >
+          Set as Sosa root
+        </button>
+      )}
       <dl className={styles.facts}>
         {facts.map(([label, value], index) => (
           // Facts have no identity: several residences can share label and value.

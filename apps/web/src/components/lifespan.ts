@@ -1,4 +1,11 @@
-import type { EventDate, Individual, LifeEventType } from '@sosaic/gedcom';
+import {
+  datedBirth,
+  datedDeath,
+  type EventDate,
+  type Individual,
+  type LifeEvent,
+  type LifeEventType,
+} from '@sosaic/gedcom';
 
 /** Year-level label of an event date, e.g. "1890", "c. 1895", "1900–1910". */
 export function yearLabel(date: EventDate): string {
@@ -27,37 +34,21 @@ export function yearLabel(date: EventDate): string {
   }
 }
 
-/**
- * Event types giving each end of a lifespan, best first, with the prefix marking a substitute.
- * Parish registers often record only the baptism and the burial.
- */
-const BIRTH_EVENTS: readonly [LifeEventType, string][] = [
-  ['birth', ''],
-  ['baptism', 'bp. '],
-  ['christening', 'chr. '],
-];
-const DEATH_EVENTS: readonly [LifeEventType, string][] = [
-  ['death', ''],
-  ['burial', 'bur. '],
-];
+/** Marks a baptism, christening or burial standing in for a birth or death. */
+const SUBSTITUTE_PREFIXES: Partial<Record<LifeEventType, string>> = {
+  baptism: 'bp. ',
+  christening: 'chr. ',
+  burial: 'bur. ',
+};
 
-function endLabel(
-  { events }: Individual,
-  candidates: readonly [LifeEventType, string][],
-): string | undefined {
-  for (const [type, prefix] of candidates) {
-    const date = events.find((event) => event.type === type && event.date)?.date;
-    if (date) {
-      return `${prefix}${yearLabel(date)}`;
-    }
-  }
-  return undefined;
+function endLabel(event: LifeEvent | undefined): string | undefined {
+  return event?.date && `${SUBSTITUTE_PREFIXES[event.type] ?? ''}${yearLabel(event.date)}`;
 }
 
 /** Short "birth – death" label, e.g. "1890 – 1960", "c. 1895 –" or "bp. 1890 – bur. 1960". */
 export function lifespan(individual: Individual): string {
-  const birth = endLabel(individual, BIRTH_EVENTS);
-  const death = endLabel(individual, DEATH_EVENTS);
+  const birth = endLabel(datedBirth(individual));
+  const death = endLabel(datedDeath(individual));
   if (birth === undefined && death === undefined) {
     return '';
   }

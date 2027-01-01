@@ -9,17 +9,18 @@ individuals and navigate between parents, spouses and children.
 
 The same words are used in the code, the API and the UI.
 
-| Term             | Meaning                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GEDCOM file      | A genealogy file in the GEDCOM format (5.5.1, most of 7.0 reads fine).                                                                                              |
-| Family tree      | Everything read from a GEDCOM file: its header, individuals and families.                                                                                           |
-| Individual       | A person (GEDCOM `INDI` record).                                                                                                                                    |
-| Family           | A couple and their children (GEDCOM `FAM` record).                                                                                                                  |
-| Filiation        | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                  |
-| Life event       | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence. |
-| Event date       | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                     |
-| GEDCOM structure | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                                                                           |
-| Sosa number      | Ahnentafel number of an ancestor (root = 1, father = 2n, mother = 2n + 1). Not yet used.                                                                            |
+| Term             | Meaning                                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GEDCOM file      | A genealogy file in the GEDCOM format (5.5.1, most of 7.0 reads fine).                                                                                                                               |
+| Family tree      | Everything read from a GEDCOM file: its header, individuals and families.                                                                                                                            |
+| Individual       | A person (GEDCOM `INDI` record).                                                                                                                                                                     |
+| Family           | A couple and their children (GEDCOM `FAM` record).                                                                                                                                                   |
+| Filiation        | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                                                   |
+| Life event       | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
+| Event date       | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                                                      |
+| GEDCOM structure | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                                                                                                            |
+| Sosa number      | Ahnentafel number of an ancestor of the Sosa root: root = 1, father of n = 2n, mother of n = 2n + 1. Only birth parents are numbered; an ancestor reached through several lines has several numbers. |
+| Sosa root        | The individual whose ancestors are numbered. By default the one born most recently.                                                                                                                  |
 
 ## Architecture
 

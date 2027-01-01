@@ -1,10 +1,11 @@
-import type { Individual } from '@sosaic/gedcom';
+import type { Individual, SosaNumbers } from '@sosaic/gedcom';
 import { useMemo, useState } from 'react';
 import styles from './IndividualList.module.css';
 import { lifespan } from './lifespan';
 
 interface IndividualListProps {
   readonly individuals: readonly Individual[];
+  readonly sosaNumbers: SosaNumbers;
   readonly selectedId: string | undefined;
   readonly onSelect: (id: string) => void;
 }
@@ -13,15 +14,33 @@ const bySurnameThenGivenName = (a: Individual, b: Individual) =>
   (a.name.surname ?? '').localeCompare(b.name.surname ?? '') ||
   a.name.full.localeCompare(b.name.full);
 
-export function IndividualList({ individuals, selectedId, onSelect }: IndividualListProps) {
+const smallestSosa = (numbers: SosaNumbers, id: string) => numbers.get(id)?.[0];
+
+export function IndividualList({
+  individuals,
+  sosaNumbers,
+  selectedId,
+  onSelect,
+}: IndividualListProps) {
   const [search, setSearch] = useState('');
+  const [ancestorsOnly, setAncestorsOnly] = useState(false);
 
   const visibleIndividuals = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    return individuals
-      .filter((individual) => individual.name.full.toLocaleLowerCase().includes(query))
-      .sort(bySurnameThenGivenName);
-  }, [individuals, search]);
+    const matching = individuals.filter((individual) =>
+      individual.name.full.toLocaleLowerCase().includes(query),
+    );
+    if (!ancestorsOnly) {
+      return matching.sort(bySurnameThenGivenName);
+    }
+    return matching
+      .flatMap((individual) => {
+        const sosa = smallestSosa(sosaNumbers, individual.id);
+        return sosa === undefined ? [] : [{ individual, sosa }];
+      })
+      .sort((a, b) => (a.sosa < b.sosa ? -1 : 1))
+      .map(({ individual }) => individual);
+  }, [individuals, sosaNumbers, search, ancestorsOnly]);
 
   return (
     <section className={styles.panel} aria-labelledby="individuals-heading">
@@ -35,6 +54,17 @@ export function IndividualList({ individuals, selectedId, onSelect }: Individual
           setSearch(event.target.value);
         }}
       />
+      <label className={styles.filter}>
+        <input
+          type="checkbox"
+          checked={ancestorsOnly}
+          disabled={sosaNumbers.size === 0}
+          onChange={(event) => {
+            setAncestorsOnly(event.target.checked);
+          }}
+        />
+        Ancestors only, by Sosa number
+      </label>
       <ul className={styles.list}>
         {visibleIndividuals.map((individual) => (
           <li key={individual.id}>
@@ -46,7 +76,15 @@ export function IndividualList({ individuals, selectedId, onSelect }: Individual
                 onSelect(individual.id);
               }}
             >
-              <span>{individual.name.full}</span>
+              <span>
+                {individual.name.full}
+                {sosaNumbers.has(individual.id) && (
+                  <span className={styles.sosa}>
+                    {' '}
+                    Sosa {String(smallestSosa(sosaNumbers, individual.id))}
+                  </span>
+                )}
+              </span>
               <span className={styles.lifespan}>{lifespan(individual)}</span>
             </button>
           </li>

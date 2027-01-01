@@ -1,4 +1,4 @@
-import type { FamilyTree } from '@sosaic/gedcom';
+import type { EventDate, FamilyTree, Individual } from '@sosaic/gedcom';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -39,6 +39,47 @@ const familyTree: FamilyTree = {
 
 const gedcomFile = new File(['0 HEAD'], 'tree.ged');
 
+const bornIn = (year: number): Individual['events'] => [
+  {
+    type: 'birth',
+    date: { kind: 'exact', text: String(year), date: { year } } satisfies EventDate,
+  },
+];
+
+const person = (id: string, full: string, links: Partial<Individual> = {}): Individual => ({
+  id,
+  name: { full },
+  sex: 'U',
+  events: [],
+  notes: [],
+  childInFamilies: [],
+  spouseInFamilyIds: [],
+  ...links,
+});
+
+/** Claire, born last, is the child of Louis and Rose; Marc is not related. */
+const sosaFamilyTree: FamilyTree = {
+  header: {},
+  individuals: [
+    person('@LOUIS@', 'Louis Petit', { events: bornIn(1920), spouseInFamilyIds: ['@F1@'] }),
+    person('@MARC@', 'Marc Blanc', { events: bornIn(1940) }),
+    person('@CLAIRE@', 'Claire Petit', {
+      events: bornIn(1950),
+      childInFamilies: [{ familyId: '@F1@', filiation: 'unknown' }],
+    }),
+    person('@ROSE@', 'Rose Petit', { events: bornIn(1925), spouseInFamilyIds: ['@F1@'] }),
+  ],
+  families: [
+    { id: '@F1@', husbandId: '@LOUIS@', wifeId: '@ROSE@', childIds: ['@CLAIRE@'], events: [] },
+  ],
+};
+
+const individualList = () =>
+  within(screen.getByRole('region', { name: /Individuals/ })).getByRole('list');
+
+const listItem = (name: string) =>
+  within(individualList()).getByRole('button', { name: new RegExp(name) });
+
 function mockFetch(status: number, body: unknown) {
   // A response body can be read once: each call gets its own response.
   vi.stubGlobal(
@@ -58,9 +99,9 @@ describe('App', () => {
     render(<App />);
 
     await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
-    const jean = await screen.findByRole('button', { name: /Jean Martin/ });
-    expect(within(jean).getByText('1890 –')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Paul Martin/ }));
+    await screen.findByRole('region', { name: /Individuals/ });
+    expect(within(listItem('Jean Martin')).getByText('1890 –')).toBeInTheDocument();
+    await user.click(listItem('Paul Martin'));
 
     const details = screen.getByRole('article');
     expect(within(details).getByRole('heading', { name: 'Paul Martin' })).toBeInTheDocument();
@@ -84,8 +125,102 @@ describe('App', () => {
     await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
     await user.type(await screen.findByRole('searchbox'), 'paul');
 
-    expect(screen.getByRole('button', { name: /Paul Martin/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Jean Martin/ })).not.toBeInTheDocument();
+    expect(listItem('Paul Martin')).toBeInTheDocument();
+    expect(
+      within(individualList()).queryByRole('button', { name: /Jean Martin/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  describe('Sosa numbers', () => {
+    it('numbers the ancestors of the most recently born individual', async () => {
+      mockFetch(200, sosaFamilyTree);
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+      await screen.findByRole('region', { name: /Individuals/ });
+
+      expect(screen.getByText(/Sosa root:/)).toHaveTextContent('Sosa root: Claire Petit');
+      expect(within(listItem('Claire Petit')).getByText('Sosa 1')).toBeInTheDocument();
+      expect(within(listItem('Louis Petit')).getByText('Sosa 2')).toBeInTheDocument();
+      expect(within(listItem('Rose Petit')).getByText('Sosa 3')).toBeInTheDocument();
+      expect(within(listItem('Marc Blanc')).queryByText(/Sosa/)).not.toBeInTheDocument();
+    });
+
+    it('shows the Sosa numbers and generation of an ancestor', async () => {
+      mockFetch(200, sosaFamilyTree);
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+      await screen.findByRole('region', { name: /Individuals/ });
+      await user.click(listItem('Rose Petit'));
+
+      const details = screen.getByRole('article');
+      expect(within(details).getByText('Sosa').nextElementSibling).toHaveTextContent(
+        '3 (generation 2)',
+      );
+    });
+
+    it('changes the Sosa root', async () => {
+      mockFetch(200, sosaFamilyTree);
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+      await screen.findByRole('region', { name: /Individuals/ });
+      await user.click(listItem('Rose Petit'));
+      await user.click(screen.getByRole('button', { name: 'Set as Sosa root' }));
+
+      expect(screen.getByText(/Sosa root:/)).toHaveTextContent('Sosa root: Rose Petit');
+      expect(within(screen.getByRole('article')).getByText('Sosa root')).toBeInTheDocument();
+      expect(within(listItem('Rose Petit')).getByText('Sosa 1')).toBeInTheDocument();
+      expect(within(listItem('Claire Petit')).queryByText(/Sosa/)).not.toBeInTheDocument();
+    });
+
+    it('lists only the ancestors, by Sosa number', async () => {
+      mockFetch(200, sosaFamilyTree);
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+      await user.click(await screen.findByLabelText('Ancestors only, by Sosa number'));
+
+      expect(
+        within(individualList())
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual([
+        expect.stringContaining('Claire Petit'),
+        expect.stringContaining('Louis Petit'),
+        expect.stringContaining('Rose Petit'),
+      ]);
+    });
+
+    it('goes back to the default Sosa root when a file is opened again', async () => {
+      mockFetch(200, sosaFamilyTree);
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+      await screen.findByRole('region', { name: /Individuals/ });
+      await user.click(listItem('Rose Petit'));
+      await user.click(screen.getByRole('button', { name: 'Set as Sosa root' }));
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+
+      expect(await screen.findByText(/Sosa root:/)).toHaveTextContent('Sosa root: Claire Petit');
+    });
+
+    it('asks to choose a Sosa root when no birth is dated', async () => {
+      mockFetch(200, { ...sosaFamilyTree, individuals: [person('@I1@', 'Anne Roy')] });
+      const user = userEvent.setup();
+      render(<App />);
+
+      await user.upload(screen.getByLabelText('Open a GEDCOM file'), gedcomFile);
+
+      expect(await screen.findByText(/No Sosa root/)).toBeInTheDocument();
+      expect(screen.getByLabelText('Ancestors only, by Sosa number')).toBeDisabled();
+    });
   });
 
   it('reads a file again when it is picked again', async () => {
