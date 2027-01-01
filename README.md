@@ -1,3 +1,5 @@
+<img src="apps/web/public/logo.svg" alt="" width="96" align="right">
+
 # Sosaic
 
 Read and display GEDCOM genealogy files.
