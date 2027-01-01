@@ -125,6 +125,9 @@ docker compose up --build   # http://localhost:8080
   interpreted yet.
 - Only births, deaths, marriages and notes are read; other events and sources are ignored.
 
+[GEDCOM support](docs/gedcom-support.md) lists every GEDCOM tag with its support status, and the
+implementation priorities.
+
 ## License
 
 [MIT](LICENSE)
