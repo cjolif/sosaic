@@ -93,6 +93,11 @@
   stroke-dasharray: var(--link-skipping-dashes);
 }
 
+.highlightedLink {
+  stroke: var(--color-highlight);
+  stroke-width: 3;
+}
+
 .card {
   position: absolute;
   display: flex;

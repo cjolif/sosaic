@@ -25,3 +25,8 @@
 .skippingLink {
   stroke-dasharray: var(--link-skipping-dashes);
 }
+
+.highlightedLink {
+  stroke: var(--color-highlight);
+  stroke-width: 3;
+}

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { familyTreeOf } from '../family-tree/family-tree-fixtures';
 import { GENERATION_WIDTH } from '../family-tree/generation-layout';
 import { GenerationView } from './GenerationView';
+import styles from './GenerationView.module.css';
 
 const familyTree = familyTreeOf([
   ['grandfather', 'grandmother', 'father'],
@@ -55,6 +56,79 @@ describe('GenerationView', () => {
     await user.click(screen.getByRole('button', { name: 'mother' }));
 
     expect(onSelect).toHaveBeenCalledWith('mother');
+  });
+
+  describe('with a selected individual', () => {
+    const renderSelected = (selectedId: string | undefined, sosaRootId: string | undefined) => {
+      const onSelect = vi.fn();
+      const view = (id: string | undefined) => (
+        <GenerationView
+          familyTree={familyTree}
+          sosaRootId={sosaRootId}
+          selectedId={id}
+          onSelect={onSelect}
+        />
+      );
+      const { container, rerender } = render(view(selectedId));
+      return {
+        onSelect,
+        select: (id: string | undefined) => {
+          rerender(view(id));
+        },
+        viewport: screen.getByRole('region', { name: 'Family tree by generation' }),
+        linkCounts: () => ({
+          all: container.querySelectorAll(`.${styles.links} path`).length,
+          highlighted: container.querySelectorAll(`.${styles.links} .${styles.highlightedLink}`)
+            .length,
+        }),
+      };
+    };
+
+    it('highlights only the path to the Sosa root and the link to the parents', () => {
+      const { linkCounts, select } = renderSelected('mother', 'child');
+      expect(linkCounts()).toEqual({ all: 2, highlighted: 1 });
+      expect(screen.getByText(/path to the Sosa root/)).toBeInTheDocument();
+
+      select('grandfather');
+      expect(linkCounts()).toEqual({ all: 2, highlighted: 2 });
+
+      // The path to the child, and the link to the grandparents.
+      select('father');
+      expect(linkCounts()).toEqual({ all: 2, highlighted: 2 });
+
+      // The root has no path, only parents.
+      select('child');
+      expect(linkCounts()).toEqual({ all: 2, highlighted: 1 });
+
+      select(undefined);
+      expect(linkCounts()).toEqual({ all: 2, highlighted: 0 });
+      expect(screen.queryByText(/path to the Sosa root/)).not.toBeInTheDocument();
+    });
+
+    it('highlights only the link to the parents without Sosa root', () => {
+      const { linkCounts, select } = renderSelected('father', undefined);
+      expect(linkCounts().highlighted).toBe(1);
+
+      select('mother');
+      expect(linkCounts().highlighted).toBe(0);
+    });
+
+    it('unselects with a click outside of the individuals, without moving the view', () => {
+      const { onSelect, select, viewport } = renderSelected('mother', 'child');
+
+      fireEvent.click(screen.getByText('mother'));
+      expect(onSelect).not.toHaveBeenCalledWith(undefined);
+
+      viewport.scrollLeft = 123;
+      fireEvent.click(viewport);
+      expect(onSelect).toHaveBeenLastCalledWith(undefined);
+      select(undefined);
+      expect(viewport.scrollLeft).toBe(123);
+
+      onSelect.mockClear();
+      fireEvent.click(viewport);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
   });
 
   it('moves by one generation with the left and right arrow keys', async () => {
