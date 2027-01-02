@@ -46,7 +46,10 @@ interface GenerationViewProps {
 }
 
 /** What the tree shows besides everyone. */
-type Restriction = { readonly descendantsOf: string } | { readonly pedigreeCollapse: true };
+type Restriction =
+  | { readonly descendantsOf: string }
+  | { readonly pedigreeCollapse: true }
+  | { readonly withoutDoubtfulAncestors: true };
 
 const HEADER_HEIGHT = 40;
 const MARGIN = 24;
@@ -216,24 +219,30 @@ export function GenerationView({
         : undefined,
     [familyTree, sosaRootId, showsPedigreeCollapse],
   );
+  const hidesDoubtfulAncestors =
+    restriction !== undefined && 'withoutDoubtfulAncestors' in restriction;
+  const doubtfulAncestors = useMemo(
+    () => findDoubtfulAncestors(familyTree, sosaRootId),
+    [familyTree, sosaRootId],
+  );
   const layoutRestriction = useMemo((): LayoutRestriction | undefined => {
     if (ancestorId !== undefined) {
       return { descendantsOf: ancestorId };
     }
+    if (hidesDoubtfulAncestors && doubtfulAncestors.size > 0) {
+      const ids = familyTree.individuals.map(({ id }) => id);
+      return { individualIds: new Set(ids.filter((id) => !doubtfulAncestors.has(id))) };
+    }
     return pedigreeCollapse && pedigreeCollapse.individualIds.size > 0
       ? { individualIds: pedigreeCollapse.individualIds }
       : undefined;
-  }, [ancestorId, pedigreeCollapse]);
+  }, [familyTree, ancestorId, pedigreeCollapse, hidesDoubtfulAncestors, doubtfulAncestors]);
   const layout = useMemo(
     () => layOutGenerations(familyTree, layoutRestriction),
     [familyTree, layoutRestriction],
   );
   const showsQuality = layout.cards.some(
     ({ individual }) => evidenceQuality(individual) !== undefined,
-  );
-  const doubtfulAncestors = useMemo(
-    () => findDoubtfulAncestors(familyTree, sosaRootId),
-    [familyTree, sosaRootId],
   );
   const highlightedLinks = useMemo(
     () =>
@@ -352,6 +361,20 @@ export function GenerationView({
     }
   };
 
+  const toggleDoubtfulAncestors = () => {
+    if (hidesDoubtfulAncestors) {
+      showEveryone();
+      return;
+    }
+    setRestricted({ familyTree, restriction: { withoutDoubtfulAncestors: true } });
+    // The focused individual may be hidden, and the keyboard shortcuts need the focus.
+    viewportRef.current?.focus({ preventScroll: true });
+    // Selecting a hidden individual shows everyone again.
+    if (selectedId !== undefined && doubtfulAncestors.has(selectedId)) {
+      onSelect(undefined);
+    }
+  };
+
   const shortcuts: Partial<Record<string, () => void>> = {
     ArrowLeft: () => {
       moveByGeneration(-1);
@@ -372,6 +395,7 @@ export function GenerationView({
     '0': zoomToFit,
     Escape: showEveryone,
     m: togglePedigreeCollapse,
+    d: toggleDoubtfulAncestors,
   };
 
   const handleViewportClick = ({ target }: MouseEvent) => {
@@ -445,6 +469,18 @@ export function GenerationView({
               : pedigreeCollapse && pedigreeCollapse.meetingPointIds.size > 0
                 ? `Where the lines of descent of ${sosaRootName} meet`
                 : `${sosaRootName} descends from each ancestor through a single line`}
+          </span>
+          <button type="button" onClick={showEveryone}>
+            Show everyone
+          </button>
+        </div>
+      )}
+      {hidesDoubtfulAncestors && (
+        <div className={styles.restriction}>
+          <span role="status">
+            {doubtfulAncestors.size > 0
+              ? 'Without the ancestors above a challenged or disproven filiation'
+              : 'No ancestor is above a challenged or disproven filiation'}
           </span>
           <button type="button" onClick={showEveryone}>
             Show everyone
