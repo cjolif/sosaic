@@ -98,8 +98,10 @@ describe('GenerationView', () => {
     expect(
       [...viewport.querySelectorAll('path')].map((path) => path.getAttribute('data-status')).sort(),
     ).toEqual(['challenged', 'disproven']);
-    expect(screen.getByText('Challenged filiation, ancestors dimmed')).toBeInTheDocument();
-    expect(screen.getByText('Disproven filiation, ancestors dimmed more')).toBeInTheDocument();
+    expect(
+      screen.getByText('Challenged filiation, light pattern on ancestors'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Disproven filiation, heavy pattern on ancestors')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'child' })).not.toHaveAttribute('data-doubt');
     expect(
       screen.getByRole('button', { name: /father.*through a challenged filiation/ }),
