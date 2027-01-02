@@ -12,6 +12,7 @@ export const MAX_SOSA_NUMBERS_PER_INDIVIDUAL = 1000;
 export type SosaNumbers = ReadonlyMap<string, readonly bigint[]>;
 
 interface BirthParents {
+  readonly familyId: string;
   readonly fatherId?: string;
   readonly motherId?: string;
 }
@@ -41,6 +42,7 @@ function birthParentsById({ individuals, families }: FamilyTree): Map<string, Bi
         [
           id,
           {
+            familyId: family.id,
             ...(fatherId !== undefined && { fatherId }),
             ...(motherId !== undefined && { motherId }),
           },
@@ -50,8 +52,8 @@ function birthParentsById({ individuals, families }: FamilyTree): Map<string, Bi
   );
 }
 
-function parentIds({ fatherId, motherId }: BirthParents = {}): string[] {
-  return [fatherId, motherId].filter((id) => id !== undefined);
+function parentIds(parents: BirthParents | undefined): string[] {
+  return [parents?.fatherId, parents?.motherId].filter((id) => id !== undefined);
 }
 
 /**
@@ -71,16 +73,49 @@ function withoutLoops(rootId: string, parents: Map<string, BirthParents>): void 
       onPath.delete(current.id);
       done.add(current.id);
     } else if (onPath.has(parentId)) {
-      const { fatherId, motherId } = parents.get(current.id) ?? {};
-      parents.set(current.id, {
-        ...(fatherId !== parentId && fatherId !== undefined && { fatherId }),
-        ...(motherId !== parentId && motherId !== undefined && { motherId }),
-      });
+      const currentParents = parents.get(current.id);
+      if (currentParents) {
+        const { familyId, fatherId, motherId } = currentParents;
+        parents.set(current.id, {
+          familyId,
+          ...(fatherId !== parentId && fatherId !== undefined && { fatherId }),
+          ...(motherId !== parentId && motherId !== undefined && { motherId }),
+        });
+      }
     } else if (!done.has(parentId)) {
       onPath.add(parentId);
       path.push({ id: parentId, next: parentIds(parents.get(parentId)).values() });
     }
   }
+}
+
+/** Returns an individual and their ancestors. */
+function withAncestors(
+  individualId: string,
+  parents: ReadonlyMap<string, BirthParents>,
+): ReadonlySet<string> {
+  const ids = new Set([individualId]);
+  // The set grows while it is iterated.
+  for (const id of ids) {
+    for (const parentId of parentIds(parents.get(id))) {
+      ids.add(parentId);
+    }
+  }
+  return ids;
+}
+
+/** Children of each individual, among the given individuals. */
+function childIdsAmong(
+  ids: ReadonlySet<string>,
+  parents: ReadonlyMap<string, BirthParents>,
+): ReadonlyMap<string, readonly string[]> {
+  const childIdsOf = new Map<string, string[]>();
+  for (const id of ids) {
+    for (const parentId of parentIds(parents.get(id))) {
+      childIdsOf.set(parentId, [...(childIdsOf.get(parentId) ?? []), id]);
+    }
+  }
+  return childIdsOf;
 }
 
 /**
@@ -139,21 +174,7 @@ export function findPedigreeCollapse(familyTree: FamilyTree, rootId: string): Pe
   const parents = birthParentsById(familyTree);
   withoutLoops(rootId, parents);
 
-  // The set grows while it is iterated.
-  const lineage = new Set([rootId]);
-  for (const id of lineage) {
-    for (const parentId of parentIds(parents.get(id))) {
-      lineage.add(parentId);
-    }
-  }
-
-  const childIdsOf = new Map<string, string[]>();
-  for (const id of lineage) {
-    for (const parentId of parentIds(parents.get(id))) {
-      childIdsOf.set(parentId, [...(childIdsOf.get(parentId) ?? []), id]);
-    }
-  }
-
+  const childIdsOf = childIdsAmong(withAncestors(rootId, parents), parents);
   const meetingPointIds = new Set(
     [...childIdsOf].flatMap(([id, childIds]) => (childIds.length > 1 ? [id] : [])),
   );
@@ -164,6 +185,49 @@ export function findPedigreeCollapse(familyTree: FamilyTree, rootId: string): Pe
     }
   }
   return { meetingPointIds, individualIds };
+}
+
+/** Links an individual to one of their birth parents. */
+export interface ParentLink {
+  readonly familyId: string;
+  readonly parentId: string;
+  readonly childId: string;
+}
+
+/**
+ * Finds the lines of descent linking an individual to the Sosa root. They come down from the
+ * individual to the root for an ancestor of the root, and from their nearest common ancestors to
+ * both otherwise. Empty when they have no common ancestor, e.g. for a spouse.
+ */
+export function findPathToSosaRoot(
+  familyTree: FamilyTree,
+  rootId: string,
+  individualId: string,
+): readonly ParentLink[] {
+  const parents = birthParentsById(familyTree);
+  withoutLoops(rootId, parents);
+  withoutLoops(individualId, parents);
+
+  const rootLineage = withAncestors(rootId, parents);
+  const individualLineage = withAncestors(individualId, parents);
+  const commonAncestorIds = new Set([...rootLineage].filter((id) => individualLineage.has(id)));
+  // The ancestors of a common ancestor are common too, but further away.
+  const furtherIds = new Set(childIdsAmong(commonAncestorIds, parents).keys());
+  const childIdsOf = childIdsAmong(new Set([...rootLineage, ...individualLineage]), parents);
+
+  const path: ParentLink[] = [];
+  const reached = new Set([...commonAncestorIds].filter((id) => !furtherIds.has(id)));
+  // The set grows while it is iterated.
+  for (const parentId of reached) {
+    for (const childId of childIdsOf.get(parentId) ?? []) {
+      const familyId = parents.get(childId)?.familyId;
+      if (familyId !== undefined) {
+        path.push({ familyId, parentId, childId });
+        reached.add(childId);
+      }
+    }
+  }
+  return path;
 }
 
 /** Generation of a Sosa number: 1 for the root, 2 for the parents, 3 for the grandparents… */

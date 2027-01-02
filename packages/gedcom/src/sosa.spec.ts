@@ -4,6 +4,7 @@ import type { FamilyTree } from './family-tree.js';
 import { parseFamilyTree } from './parse-family-tree.js';
 import {
   computeSosaNumbers,
+  findPathToSosaRoot,
   findPedigreeCollapse,
   MAX_SOSA_NUMBERS_PER_INDIVIDUAL,
   mostRecentlyBorn,
@@ -311,6 +312,77 @@ describe('findPedigreeCollapse', () => {
 
     expect(findPedigreeCollapse(familyTree, '@NOBODY@').individualIds.size).toBe(0);
     expect(findPedigreeCollapse(familyTree, '@ROOT@').individualIds.size).toBe(0);
+  });
+});
+
+describe('findPathToSosaRoot', () => {
+  const sample = parseFamilyTree(
+    readFileSync(new URL('../fixtures/pedigree-collapse.ged', import.meta.url), 'utf8'),
+  );
+  const nameOf = (id: string) =>
+    sample.individuals.find((candidate) => candidate.id === id)?.name.full ?? '';
+  const idOf = (name: string) =>
+    sample.individuals.find((candidate) => candidate.name.full === name)?.id ?? '';
+  const pathBetween = (root: string, name: string) =>
+    findPathToSosaRoot(sample, idOf(root), idOf(name))
+      .map(({ parentId, childId }) => `${nameOf(parentId)} > ${nameOf(childId)}`)
+      .sort();
+
+  it('comes down from an ancestor to the root', () => {
+    expect(pathBetween('Lucie Bernard', 'Louis Lambert')).toEqual([
+      'Louis Lambert > Sophie Lambert',
+      'Sophie Lambert > Lucie Bernard',
+    ]);
+  });
+
+  it('follows every line from an ancestor reached through several ones', () => {
+    expect(pathBetween('Lucie Bernard', 'Jacques Garnier')).toEqual([
+      'Henri Bernard > Marc Bernard',
+      'Jacques Garnier > Henri Bernard',
+      'Jacques Garnier > Marie Garnier',
+      'Marc Bernard > Lucie Bernard',
+      'Marie Garnier > Sophie Lambert',
+      'Sophie Lambert > Lucie Bernard',
+    ]);
+  });
+
+  it('comes down from the root to a descendant', () => {
+    expect(pathBetween('Louis Lambert', 'Lucie Bernard')).toEqual([
+      'Louis Lambert > Sophie Lambert',
+      'Sophie Lambert > Lucie Bernard',
+    ]);
+  });
+
+  it('goes through the nearest common ancestors of other relatives', () => {
+    // First cousins once removed, both descending from Étienne and Claire.
+    expect(pathBetween('Jeanne Garnier', 'Marie Garnier')).toEqual([
+      'Claire Dubois > Jacques Garnier',
+      'Claire Dubois > Paul Garnier',
+      'Jacques Garnier > Marie Garnier',
+      'Paul Garnier > Jeanne Garnier',
+      'Étienne Garnier > Jacques Garnier',
+      'Étienne Garnier > Paul Garnier',
+    ]);
+  });
+
+  it('is empty for the root, a spouse without common ancestor and unknown individuals', () => {
+    expect(pathBetween('Lucie Bernard', 'Lucie Bernard')).toEqual([]);
+    expect(pathBetween('Marie Garnier', 'Louis Lambert')).toEqual([]);
+    expect(findPathToSosaRoot(sample, '@NOBODY@', idOf('Lucie Bernard'))).toEqual([]);
+  });
+
+  it('names the birth family and does not loop on invalid files', () => {
+    const familyTree = gedcom(
+      ...individual('ROOT', '1 FAMC @F0@', '2 PEDI adopted', '1 FAMC @F1@'),
+      ...individual('FATHER', '1 FAMC @F2@'),
+      ...family('F0', { husband: 'FATHER', children: ['ROOT'] }),
+      ...family('F1', { husband: 'FATHER', children: ['ROOT'] }),
+      ...family('F2', { husband: 'ROOT', children: ['FATHER'] }),
+    );
+
+    expect(findPathToSosaRoot(familyTree, '@ROOT@', '@FATHER@')).toEqual([
+      { familyId: '@F1@', parentId: '@FATHER@', childId: '@ROOT@' },
+    ]);
   });
 });
 

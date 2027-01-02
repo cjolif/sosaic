@@ -19,9 +19,11 @@ export type {
 export { compareCalendarDates, eventDateSortKey } from './event-date-order.js';
 export {
   computeSosaNumbers,
+  findPathToSosaRoot,
   findPedigreeCollapse,
   MAX_SOSA_NUMBERS_PER_INDIVIDUAL,
   mostRecentlyBorn,
+  type ParentLink,
   type PedigreeCollapse,
   sosaGeneration,
   type SosaNumbers,
