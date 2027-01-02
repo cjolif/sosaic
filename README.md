@@ -95,8 +95,8 @@ primary. The others have the color of their generation.
 
 Links are thicker, and orange for a challenged filiation or red for a disproven one. All the ancestors
 above such a link have a pattern of crossed lines, light for a challenged filiation and heavy for a
-disproven one. An ancestor of the
-Sosa root through several lines is only as doubtful as the surest one.
+disproven one. An ancestor of the Sosa root through several lines is only as doubtful as the surest one.
+`D` hides the ancestors with a pattern, and shows them again.
 
 Selecting an individual highlights in blue the link to their parents and their path to the Sosa
 root. Individuals without common ancestor with the root, such as the spouse of an uncle, have no
@@ -114,6 +114,7 @@ to the root: ancestors reached through a single line are hidden.
 | Click outside of the individuals | Unselect                                              |
 | Ctrl/Cmd + click                 | Show only an individual and their descendants         |
 | `M`                              | Show where the lines of descent of the Sosa root meet |
+| `D`                              | Hide or show the ancestors with a pattern             |
 | `Esc`                            | Show everyone again                                   |
 
 If the default ports are taken:

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { familyTreeOf } from '../family-tree/family-tree-fixtures';
 import { GENERATION_WIDTH } from '../family-tree/generation-layout';
@@ -392,6 +393,75 @@ describe('GenerationView', () => {
 
       expect(screen.getByText(/No Sosa root/)).toBeInTheDocument();
       expect(names()).toHaveLength(cousins.individuals.length);
+    });
+  });
+
+  describe('without the ancestors above a challenged or disproven filiation', () => {
+    const doubtful = {
+      ...familyTree,
+      individuals: familyTree.individuals.map((individual) =>
+        individual.id === 'father'
+          ? {
+              ...individual,
+              childInFamilies: individual.childInFamilies.map((childInFamily) => ({
+                ...childInFamily,
+                status: 'challenged' as const,
+              })),
+            }
+          : individual,
+      ),
+    };
+    const names = () =>
+      within(screen.getByRole('region', { name: 'Family tree by generation' }))
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent)
+        .sort();
+
+    it('hides them with the D key, and shows them again with the same key', async () => {
+      const { user } = renderView(doubtful, 'child');
+
+      await user.keyboard('d');
+      expect(names()).toEqual(['child', 'father', 'mother']);
+      expect(screen.getByText('3 / 5 individuals')).toBeInTheDocument();
+      expect(screen.getByText(/^Without the ancestors above/)).toBeInTheDocument();
+
+      await user.keyboard('d');
+      expect(names()).toHaveLength(5);
+      expect(screen.queryByText(/^Without the ancestors above/)).not.toBeInTheDocument();
+    });
+
+    it('unselects an individual who gets hidden, and keeps the others selected', async () => {
+      const Selectable = ({ initialId }: { readonly initialId: string }) => {
+        const [selectedId, setSelectedId] = useState<string | undefined>(initialId);
+        return (
+          <GenerationView
+            familyTree={doubtful}
+            sosaRootId="child"
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+          />
+        );
+      };
+      const user = userEvent.setup();
+      const { unmount } = render(<Selectable initialId="grandfather" />);
+      await user.keyboard('d');
+      expect(names()).toEqual(['child', 'father', 'mother']);
+      expect(screen.queryByRole('button', { pressed: true })).not.toBeInTheDocument();
+      unmount();
+
+      render(<Selectable initialId="father" />);
+      await user.keyboard('d');
+      expect(names()).toEqual(['child', 'father', 'mother']);
+      expect(screen.getByRole('button', { pressed: true })).toHaveTextContent('father');
+    });
+
+    it('says so when there are none', async () => {
+      const { user } = renderView(familyTree, 'child');
+
+      await user.keyboard('d');
+
+      expect(screen.getByText(/^No ancestor is above/)).toBeInTheDocument();
+      expect(names()).toHaveLength(5);
     });
   });
 });
