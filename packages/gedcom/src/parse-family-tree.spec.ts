@@ -40,7 +40,7 @@ describe('parseFamilyTree', () => {
       ],
       notes: ['Worked as a printer\nin Lyon before moving to Paris.'],
       sourceCitations: [{ description: 'Family papers kept by Paul Martin' }],
-      childInFamilies: [],
+      childInFamilies: [{ familyId: '@F2@', filiation: 'unknown', status: 'challenged' }],
       spouseInFamilyIds: ['@F1@'],
     });
   });
@@ -62,6 +62,8 @@ describe('parseFamilyTree', () => {
         ],
         sourceCitations: [{ sourceId: '@S2@' }],
       },
+      { id: '@F2@', husbandId: '@I4@', childIds: ['@I1@'], events: [], sourceCitations: [] },
+      { id: '@F3@', husbandId: '@I5@', childIds: ['@I3@'], events: [], sourceCitations: [] },
     ]);
   });
 
@@ -218,6 +220,17 @@ describe('parseFamilyTree', () => {
 
     it('is unknown without PEDI', () => {
       expect(filiationOf()).toEqual([{ familyId: '@F1@', filiation: 'unknown' }]);
+    });
+
+    it.each([
+      ['challenged', 'challenged'],
+      ['disproven', 'disproven'],
+      ['PROVEN', 'proven'],
+      ['maybe', undefined],
+    ])('reads STAT %s as %s', (value, status) => {
+      expect(filiationOf(`2 STAT ${value}`)).toEqual([
+        { familyId: '@F1@', filiation: 'unknown', ...(status && { status }) },
+      ]);
     });
 
     it('keeps a filiation per family', () => {

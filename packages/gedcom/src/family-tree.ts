@@ -72,9 +72,13 @@ export interface PersonalName {
  */
 export type Filiation = 'birth' | 'adopted' | 'foster' | 'sealing' | 'other' | 'unknown';
 
+/** How sure the relation between a child and the parents of a family is (GEDCOM STAT). */
+export type FiliationStatus = 'challenged' | 'disproven' | 'proven';
+
 export interface ChildInFamily {
   readonly familyId: string;
   readonly filiation: Filiation;
+  readonly status?: FiliationStatus;
 }
 
 export interface Individual {

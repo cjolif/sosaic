@@ -6,6 +6,7 @@ export type {
   Family,
   FamilyTree,
   Filiation,
+  FiliationStatus,
   GedcomHeader,
   Individual,
   LifeEvent,

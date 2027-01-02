@@ -23,6 +23,8 @@
 2 PLAC Paris, France
 1 OCCU Printer
 2 PLAC Lyon, Rhône, France
+1 FAMC @F2@
+2 STAT challenged
 1 FAMS @F1@
 1 NOTE Worked as a printer
 2 CONT in Lyon before moving
@@ -48,6 +50,16 @@
 2 SOUR Military register
 3 QUAY 2
 1 FAMC @F1@
+1 FAMC @F3@
+2 STAT disproven
+0 @I4@ INDI
+1 NAME Antoine /Martin/
+1 SEX M
+1 FAMS @F2@
+0 @I5@ INDI
+1 NAME Henri /Lefèvre/
+1 SEX M
+1 FAMS @F3@
 0 @F1@ FAM
 1 HUSB @I1@
 1 WIFE @I2@
@@ -58,6 +70,12 @@
 2 SOUR @S2@
 3 PAGE Entry 845
 1 SOUR @S2@
+0 @F2@ FAM
+1 HUSB @I4@
+1 CHIL @I1@
+0 @F3@ FAM
+1 HUSB @I5@
+1 CHIL @I3@
 0 @S1@ SOUR
 1 TITL Civil registration of Lyon, births
 1 AUTH City of Lyon
