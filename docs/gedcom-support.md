@@ -76,20 +76,21 @@ Each event can carry `DATE`, `PLAC`, `AGE`, `CAUS` (cause), `ADDR`, `TYPE`, `NOT
 ✅ means the event is read, every occurrence, in the order of the file. An event recorded without
 detail (`1 DEAT Y`) is kept.
 
-| Tag                                            | Event                                   | Status |
-| ---------------------------------------------- | --------------------------------------- | ------ |
-| `BIRT`                                         | Birth                                   | ✅     |
-| `DEAT`                                         | Death                                   | ✅     |
-| `CHR`, `BAPM`                                  | Christening, baptism                    | ✅     |
-| `BURI`                                         | Burial                                  | ✅     |
-| `CREM`                                         | Cremation                               | ❌     |
-| `ADOP`                                         | Adoption                                | ❌     |
-| `BARM`, `BASM`, `BLES`, `CONF`, `FCOM`, `ORDN` | Religious events                        | ❌     |
-| `NATU`, `EMIG`, `IMMI`                         | Naturalization, emigration, immigration | ❌     |
-| `CENS`                                         | Census                                  | ❌     |
-| `PROB`, `WILL`                                 | Probate, will                           | ❌     |
-| `GRAD`, `RETI`                                 | Graduation, retirement                  | ❌     |
-| `EVEN`                                         | Custom event, described by `TYPE`       | ❌     |
+| Tag                                            | Event                                                   | Status |
+| ---------------------------------------------- | ------------------------------------------------------- | ------ |
+| `BIRT`                                         | Birth                                                   | ✅     |
+| `DEAT`                                         | Death                                                   | ✅     |
+| `CHR`, `BAPM`                                  | Christening, baptism                                    | ✅     |
+| `BURI`                                         | Burial                                                  | ✅     |
+| `CREM`                                         | Cremation                                               | ❌     |
+| `ADOP`                                         | Adoption                                                | ❌     |
+| `BARM`, `BASM`, `BLES`, `CONF`, `FCOM`, `ORDN` | Religious events                                        | ❌     |
+| `NATU`, `EMIG`, `IMMI`                         | Naturalization, emigration, immigration                 | ❌     |
+| `CENS`                                         | Census                                                  | ❌     |
+| `PROB`, `WILL`                                 | Probate, will                                           | ❌     |
+| `GRAD`, `RETI`                                 | Graduation, retirement                                  | ❌     |
+| `EVEN`                                         | Custom event, described by `TYPE`                       | ❌     |
+| `BAPL`, `CONL`, `INIL`, `ENDL`, `SLGC`         | Latter-day Saint ordinances, with their status (`STAT`) | ❌     |
 
 ### Attributes
 
@@ -111,13 +112,14 @@ Attributes are read as life events whose line value is their description, e.g. t
 
 ### Links
 
-| Tag             | Meaning                                            | Status | Notes                                            |
-| --------------- | -------------------------------------------------- | ------ | ------------------------------------------------ |
-| `FAMC`          | Child in a family                                  | ✅     |                                                  |
-| `FAMC` / `PEDI` | Kind of filiation: birth, adopted, foster, sealing | ✅     | Unknown without `PEDI`; other values are `other` |
-| `FAMS`          | Spouse in a family                                 | ✅     |                                                  |
-| `ASSO` / `RELA` | Associate (godparent, witness) and the relation    | ❌     |                                                  |
-| `ALIA`          | Possibly the same person as another record         | ❌     |                                                  |
+| Tag             | Meaning                                                | Status | Notes                                            |
+| --------------- | ------------------------------------------------------ | ------ | ------------------------------------------------ |
+| `FAMC`          | Child in a family                                      | ✅     |                                                  |
+| `FAMC` / `PEDI` | Kind of filiation: birth, adopted, foster, sealing     | ✅     | Unknown without `PEDI`; other values are `other` |
+| `FAMC` / `STAT` | Status of the filiation: challenged, disproven, proven | ❌     | Disproven filiations are shown like any other    |
+| `FAMS`          | Spouse in a family                                     | ✅     |                                                  |
+| `ASSO` / `RELA` | Associate (godparent, witness) and the relation        | ❌     |                                                  |
+| `ALIA`          | Possibly the same person as another record             | ❌     |                                                  |
 
 ### Other
 
@@ -134,18 +136,19 @@ Attributes are read as life events whose line value is their description, e.g. t
 
 ## Family (`FAM`)
 
-| Tag                            | Meaning                                                         | Status |
-| ------------------------------ | --------------------------------------------------------------- | ------ |
-| `HUSB`, `WIFE`                 | Partners                                                        | ✅     |
-| `CHIL`                         | Children                                                        | ✅     |
-| `NCHI`                         | Number of children                                              | ❌     |
-| `MARR`                         | Marriage                                                        | ✅     |
-| `DIV`, `DIVF`, `ANUL`          | Divorce, divorce filed, annulment                               | ❌     |
-| `ENGA`                         | Engagement                                                      | ❌     |
-| `MARB`, `MARC`, `MARL`, `MARS` | Banns, contract, licence, settlement                            | ❌     |
-| `CENS`, `RESI`, `EVEN`         | Census, residence, custom event                                 | ❌     |
-| `SOUR`                         | Source citation, see [Source citations](#source-citations-sour) | 🟡     |
-| `NOTE`, `OBJE`, `RESN`, `CHAN` | As for individuals                                              | ❌     |
+| Tag                            | Meaning                                                           | Status |
+| ------------------------------ | ----------------------------------------------------------------- | ------ |
+| `HUSB`, `WIFE`                 | Partners                                                          | ✅     |
+| `CHIL`                         | Children                                                          | ✅     |
+| `NCHI`                         | Number of children                                                | ❌     |
+| `MARR`                         | Marriage                                                          | ✅     |
+| `DIV`, `DIVF`, `ANUL`          | Divorce, divorce filed, annulment                                 | ❌     |
+| `ENGA`                         | Engagement                                                        | ❌     |
+| `MARB`, `MARC`, `MARL`, `MARS` | Banns, contract, licence, settlement                              | ❌     |
+| `SLGS`                         | Latter-day Saint sealing of the spouses, with its status (`STAT`) | ❌     |
+| `CENS`, `RESI`, `EVEN`         | Census, residence, custom event                                   | ❌     |
+| `SOUR`                         | Source citation, see [Source citations](#source-citations-sour)   | 🟡     |
+| `NOTE`, `OBJE`, `RESN`, `CHAN` | As for individuals                                                | ❌     |
 
 ## Source citations (`SOUR`)
 
@@ -213,74 +216,76 @@ used to compute ages.
 One item per priority, highest first, ordered by value for people browsing their family tree
 relative to the effort.
 
-1. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
-2. Citation quality (`QUAY`)
-3. Notes on life events
-4. Divorce (`DIV`)
-5. Privacy restrictions (`RESN`)
-6. Address of an event (`ADDR`)
-7. French Republican calendar (`@#DFRENCH R@`)
-8. Age at an event (`AGE`)
-9. Title of nobility (`TITL`)
-10. Surname prefix (`SPFX`: de, van)
-11. Name prefix (`NPFX`: Dr.)
-12. Name suffix (`NSFX`: Jr.)
-13. Nickname (`NICK`)
-14. Cremation (`CREM`)
-15. Adoption event (`ADOP`)
-16. Custom event (`EVEN` with `TYPE`)
-17. Custom attribute (`FACT` with `TYPE`)
-18. Engagement (`ENGA`)
-19. Marriage banns (`MARB`)
-20. Marriage contract (`MARC`)
-21. Emigration (`EMIG`)
-22. Immigration (`IMMI`)
-23. Naturalization (`NATU`)
-24. Census (`CENS`)
-25. Cause of an event (`CAUS`), e.g. cause of death
-26. Religion (`RELI`)
-27. Education (`EDUC`)
-28. Nationality (`NATI`)
-29. Will (`WILL`)
-30. Probate (`PROB`)
-31. Confirmation (`CONF`)
-32. First communion (`FCOM`)
-33. Ordination (`ORDN`)
-34. Bar mitzvah (`BARM`)
-35. Bat mitzvah (`BASM`)
-36. Blessing (`BLES`)
-37. Graduation (`GRAD`)
-38. Retirement (`RETI`)
-39. Annulment (`ANUL`)
-40. Divorce filed (`DIVF`)
-41. Marriage licence (`MARL`)
-42. Marriage settlement (`MARS`)
-43. Dual years (`11 FEB 1750/51`)
-44. Date phrases (`INT 1900 (…)`, `(…)`)
-45. `@@` escaping in values
-46. Multimedia links (`OBJE`)
-47. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
-48. Associates (`ASSO` with `RELA`): godparents, witnesses
-49. Aliases (`ALIA`)
-50. Physical description (`DSCR`)
-51. Number of children (`NCHI`)
-52. Number of marriages (`NMR`)
-53. Possessions (`PROP`)
-54. Caste (`CAST`)
-55. Identification number (`IDNO`)
-56. Social security number (`SSN`)
-57. Phonetic name (`FONE`)
-58. Romanized name (`ROMN`)
-59. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
-60. Export date (`HEAD` / `DATE`)
-61. File language (`HEAD` / `LANG`)
-62. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
-63. Submitter (`SUBM`)
-64. Last change date (`CHAN`)
-65. Unique identifiers (`UID`, `_UID`)
-66. Record identifiers (`REFN`, `RIN`)
-67. Married surname custom tag (`_MARNM`)
-68. UTF-16 files
-69. ANSEL character encoding
-70. Julian calendar (`@#DJULIAN@`)
-71. Hebrew calendar (`@#DHEBREW@`)
+1. Citation quality (`QUAY`)
+2. Status of a filiation (`FAMC` / `STAT`: challenged, disproven, proven)
+3. Several names per individual, with their type (`NAME` / `TYPE`: birth, married, also known as)
+4. Notes on life events
+5. Divorce (`DIV`)
+6. Privacy restrictions (`RESN`)
+7. Address of an event (`ADDR`)
+8. French Republican calendar (`@#DFRENCH R@`)
+9. Age at an event (`AGE`)
+10. Title of nobility (`TITL`)
+11. Surname prefix (`SPFX`: de, van)
+12. Name prefix (`NPFX`: Dr.)
+13. Name suffix (`NSFX`: Jr.)
+14. Nickname (`NICK`)
+15. Cremation (`CREM`)
+16. Adoption event (`ADOP`)
+17. Custom event (`EVEN` with `TYPE`)
+18. Custom attribute (`FACT` with `TYPE`)
+19. Engagement (`ENGA`)
+20. Marriage banns (`MARB`)
+21. Marriage contract (`MARC`)
+22. Emigration (`EMIG`)
+23. Immigration (`IMMI`)
+24. Naturalization (`NATU`)
+25. Census (`CENS`)
+26. Cause of an event (`CAUS`), e.g. cause of death
+27. Religion (`RELI`)
+28. Education (`EDUC`)
+29. Nationality (`NATI`)
+30. Will (`WILL`)
+31. Probate (`PROB`)
+32. Confirmation (`CONF`)
+33. First communion (`FCOM`)
+34. Ordination (`ORDN`)
+35. Bar mitzvah (`BARM`)
+36. Bat mitzvah (`BASM`)
+37. Blessing (`BLES`)
+38. Graduation (`GRAD`)
+39. Retirement (`RETI`)
+40. Annulment (`ANUL`)
+41. Divorce filed (`DIVF`)
+42. Marriage licence (`MARL`)
+43. Marriage settlement (`MARS`)
+44. Dual years (`11 FEB 1750/51`)
+45. Date phrases (`INT 1900 (…)`, `(…)`)
+46. `@@` escaping in values
+47. Multimedia links (`OBJE`)
+48. GEDZIP archives (`.gdz`: GEDCOM 7.0 with media)
+49. Associates (`ASSO` with `RELA`): godparents, witnesses
+50. Aliases (`ALIA`)
+51. Physical description (`DSCR`)
+52. Number of children (`NCHI`)
+53. Number of marriages (`NMR`)
+54. Possessions (`PROP`)
+55. Caste (`CAST`)
+56. Identification number (`IDNO`)
+57. Social security number (`SSN`)
+58. Phonetic name (`FONE`)
+59. Romanized name (`ROMN`)
+60. Exporting software name and version (`HEAD` / `SOUR` / `NAME`, `VERS`)
+61. Export date (`HEAD` / `DATE`)
+62. File language (`HEAD` / `LANG`)
+63. Place hierarchy (`HEAD` / `PLAC` / `FORM`)
+64. Submitter (`SUBM`)
+65. Last change date (`CHAN`)
+66. Unique identifiers (`UID`, `_UID`)
+67. Record identifiers (`REFN`, `RIN`)
+68. Married surname custom tag (`_MARNM`)
+69. UTF-16 files
+70. ANSEL character encoding
+71. Julian calendar (`@#DJULIAN@`)
+72. Hebrew calendar (`@#DHEBREW@`)
+73. Latter-day Saint ordinances (`BAPL`, `CONL`, `INIL`, `ENDL`, `SLGC`, `SLGS`), with their status (`STAT`)
