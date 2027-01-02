@@ -1,6 +1,7 @@
 import type { Filiation, Individual, LifeEvent } from '@sosaic/gedcom';
 import type { CitedSource, Relatives } from '../family-tree/family-tree-index';
 import { CitedSourceList } from './CitedSourceList';
+import { eventDateLabel } from './event-date-label';
 import { EVENT_LABELS } from './event-labels';
 import styles from './IndividualDetails.module.css';
 import { sosaLabel } from './sosa-label';
@@ -39,7 +40,9 @@ interface Relative {
 }
 
 function formatEvent(event: LifeEvent): string {
-  const parts = [event.description, event.date?.text, event.place].filter(Boolean);
+  const parts = [event.description, event.date && eventDateLabel(event.date), event.place].filter(
+    Boolean,
+  );
   // GEDCOM can record that an event happened without any detail ("1 DEAT Y").
   return parts.length > 0 ? parts.join(', ') : 'Yes';
 }

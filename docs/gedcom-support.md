@@ -189,9 +189,9 @@ Citations are read on individuals, families and their life events.
 | Date phrase            | `(about the war)`, `INT 1900 (…)`           | 🟡     |
 | Other calendars        | `@#DJULIAN@`, `@#DFRENCH R@`, `@#DHEBREW@`  | 🟡     |
 
-✅ dates are interpreted into day, month and year of the Gregorian calendar, keeping the text as
-written for display. Month names are case-insensitive and the explicit `@#DGREGORIAN@` escape is
-accepted. Invalid dates, such as `31 APR 1890` or `29 FEB 1900`, are kept as text.
+✅ dates are interpreted into day, month and year of the Gregorian calendar, and displayed in
+words, e.g. `BEF 1900` as “before 1900”. Month names are case-insensitive and the explicit
+`@#DGREGORIAN@` escape is accepted. Invalid dates, such as `31 APR 1890` or `29 FEB 1900`, are kept as text.
 
 🟡 dates are kept and displayed as written, but not interpreted: they cannot be sorted, compared or
 used to compute ages.
