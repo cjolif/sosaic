@@ -1,5 +1,7 @@
-import type { Filiation, Individual, LifeEvent, LifeEventType } from '@sosaic/gedcom';
-import type { Relatives } from '../family-tree/family-tree-index';
+import type { Filiation, Individual, LifeEvent } from '@sosaic/gedcom';
+import type { CitedSource, Relatives } from '../family-tree/family-tree-index';
+import { CitedSourceList } from './CitedSourceList';
+import { EVENT_LABELS } from './event-labels';
 import styles from './IndividualDetails.module.css';
 import { sosaLabel } from './sosa-label';
 
@@ -10,6 +12,7 @@ interface IndividualDetailsProps {
   readonly isSosaRoot: boolean;
   readonly onSetSosaRoot: (id: string) => void;
   readonly relatives: Relatives;
+  readonly citedSources: readonly CitedSource[];
   readonly onSelect: (id: string) => void;
 }
 
@@ -18,17 +21,6 @@ const SEX_LABELS: Record<Individual['sex'], string> = {
   F: 'Female',
   X: 'Other',
   U: 'Unknown',
-};
-
-const EVENT_LABELS: Record<LifeEventType, string> = {
-  birth: 'Birth',
-  baptism: 'Baptism',
-  christening: 'Christening',
-  death: 'Death',
-  burial: 'Burial',
-  occupation: 'Occupation',
-  residence: 'Residence',
-  marriage: 'Marriage',
 };
 
 /** Qualifier shown after a parent's name; birth parents need none. */
@@ -93,6 +85,7 @@ export function IndividualDetails({
   isSosaRoot,
   onSetSosaRoot,
   relatives,
+  citedSources,
   onSelect,
 }: IndividualDetailsProps) {
   const facts: [string, string][] = [
@@ -156,6 +149,7 @@ export function IndividualDetails({
           ))}
         </div>
       )}
+      <CitedSourceList citedSources={citedSources} />
     </article>
   );
 }
