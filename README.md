@@ -19,6 +19,7 @@ The same words are used in the code, the API and the UI.
 | Life event            | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
 | Source                | A book, register, census… that information comes from (GEDCOM `SOUR` record).                                                                                                                        |
 | Source citation       | Refers to the source of an individual, family or life event, and where to look in it.                                                                                                                |
+| Citation quality      | How reliable a source is for what it is cited for: unreliable, questionable, secondary or primary evidence.                                                                                          |
 | Repository            | An archive or library holding sources (GEDCOM `REPO` record).                                                                                                                                        |
 | Event date            | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                                                      |
 | Generation            | Rank of an individual in the family tree, 1 being the youngest. Spouses share a generation.                                                                                                          |
@@ -86,6 +87,10 @@ Open the web application and load `packages/gedcom/fixtures/sample.ged` to try i
 The tree shows one column per generation, the youngest on the left. An individual appears once: when
 an ancestor is reached through paths of different lengths, the longest one sets the generation and
 a dashed line marks the generations skipped by the shorter one.
+
+Individuals whose sources are rated take the color of their best evidence, including the sources of
+their life events: red for unreliable, orange for questionable, pale green for secondary and green for
+primary. The others have the color of their generation.
 
 Selecting an individual highlights in orange the link to their parents and their path to the Sosa
 root. Individuals without common ancestor with the root, such as the spouse of an uncle, have no
