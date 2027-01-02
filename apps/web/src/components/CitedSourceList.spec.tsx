@@ -7,7 +7,7 @@ import { CitedSourceList } from './CitedSourceList';
 const [spouse] = familyTreeOf([], ['Rose']).individuals;
 
 const parishRegister: CitedSource = {
-  citation: { sourceId: 'S1', page: 'p. 12' },
+  citation: { sourceId: 'S1', page: 'p. 12', quality: 'primary' },
   source: {
     id: 'S1',
     title: 'Parish register',
@@ -26,7 +26,7 @@ describe('CitedSourceList', () => {
     render(<CitedSourceList citedSources={[parishRegister]} />);
 
     expect(items()).toEqual([
-      'Parish register, p. 12 (Birth)Parish of Lyon · Microfilm · City archives, 4E 12',
+      'Parish register, p. 12 (Birth) · primary evidenceParish of Lyon · Microfilm · City archives, 4E 12',
     ]);
   });
 

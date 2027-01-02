@@ -175,6 +175,20 @@ describe('FamilyTreeIndex', () => {
       ]);
     });
 
+    it('keeps the same page apart when it is cited with different qualities', () => {
+      const page = { sourceId: '@S1@', page: 'p. 1' };
+      const cited = index.citedSourcesOf(
+        individual('@I@', {
+          events: [
+            { type: 'birth', sourceCitations: [{ ...page, quality: 'primary' }] },
+            { type: 'death', sourceCitations: [{ ...page, quality: 'questionable' }] },
+          ],
+        }),
+      );
+
+      expect(cited.map(({ citation }) => citation.quality)).toEqual(['primary', 'questionable']);
+    });
+
     it('ignores references to missing sources', () => {
       expect(
         index.citedSourcesOf(individual('@I@', { sourceCitations: [{ sourceId: '@MISSING@' }] })),

@@ -19,3 +19,24 @@
 body {
   margin: 0;
 }
+
+/* Shared by the individuals of the tree and their legend. */
+[data-quality='unreliable'] {
+  --quality-border: light-dark(oklch(0.55 0.21 27), oklch(0.68 0.19 25));
+  --quality-background: light-dark(oklch(0.82 0.11 22), oklch(0.42 0.14 25));
+}
+
+[data-quality='questionable'] {
+  --quality-border: light-dark(oklch(0.66 0.18 52), oklch(0.75 0.15 60));
+  --quality-background: light-dark(oklch(0.84 0.12 65), oklch(0.46 0.11 55));
+}
+
+[data-quality='secondary'] {
+  --quality-border: light-dark(oklch(0.74 0.13 145), oklch(0.6 0.08 145));
+  --quality-background: light-dark(oklch(0.95 0.05 145), oklch(0.34 0.04 145));
+}
+
+[data-quality='primary'] {
+  --quality-border: light-dark(oklch(0.48 0.15 145), oklch(0.75 0.19 145));
+  --quality-background: light-dark(oklch(0.77 0.18 145), oklch(0.47 0.14 145));
+}

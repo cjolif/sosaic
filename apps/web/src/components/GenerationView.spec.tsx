@@ -58,6 +58,36 @@ describe('GenerationView', () => {
     expect(onSelect).toHaveBeenCalledWith('mother');
   });
 
+  it('colors individuals by the best quality of their sources, and explains it', () => {
+    const rated = {
+      ...familyTree,
+      individuals: familyTree.individuals.map((individual) =>
+        individual.id === 'mother'
+          ? {
+              ...individual,
+              sourceCitations: [{ description: 'Birth record', quality: 'primary' as const }],
+            }
+          : individual,
+      ),
+    };
+    renderView(rated);
+
+    expect(screen.getByRole('button', { name: /mother.*primary evidence/ })).toHaveAttribute(
+      'data-quality',
+      'primary',
+    );
+    expect(screen.getByRole('button', { name: 'father' })).not.toHaveAttribute('data-quality');
+    expect(
+      within(screen.getByRole('list', { name: 'Best evidence' })).getAllByRole('listitem'),
+    ).toHaveLength(4);
+  });
+
+  it('does not explain the quality of sources when none is rated', () => {
+    renderView();
+
+    expect(screen.queryByRole('list', { name: 'Best evidence' })).not.toBeInTheDocument();
+  });
+
   describe('with a selected individual', () => {
     const renderSelected = (selectedId: string | undefined, sosaRootId: string | undefined) => {
       const onSelect = vi.fn();

@@ -1,4 +1,5 @@
 import {
+  evidenceQuality,
   type FamilyTree,
   findPathToSosaRoot,
   findPedigreeCollapse,
@@ -29,6 +30,8 @@ import {
 import styles from './GenerationView.module.css';
 import { lifespan } from './lifespan';
 import { LinkLegend } from './LinkLegend';
+import { QUALITY_LABELS } from './quality-labels';
+import { QualityLegend } from './QualityLegend';
 import { ShownCount } from './ShownCount';
 import { type Area, intersects, useVisibleArea } from './use-visible-area';
 import { useZoom } from './use-zoom';
@@ -142,13 +145,15 @@ const Card = memo(function Card({
   readonly onSelect: (id: string) => void;
   readonly onShowDescendants: (id: string) => void;
 }) {
+  const quality = evidenceQuality(individual);
   return (
     <button
       type="button"
       className={meetingPoint ? `${styles.card} ${styles.meetingPoint}` : styles.card}
       style={{ ...generationColor(generation), left: x, top: y }}
+      data-quality={quality}
       aria-pressed={selected}
-      title={individual.name.full}
+      title={quality ? `${individual.name.full}, ${QUALITY_LABELS[quality]}` : individual.name.full}
       onClick={(event) => {
         if (event.ctrlKey || event.metaKey) {
           onShowDescendants(individual.id);
@@ -166,6 +171,7 @@ const Card = memo(function Card({
     >
       <span className={styles.name}>{individual.name.full}</span>
       <span className={styles.lifespan}>{lifespan(individual)}</span>
+      {quality && <span className={styles.visuallyHidden}>, {QUALITY_LABELS[quality]}</span>}
       {meetingPoint && <span className={styles.visuallyHidden}>, lines of descent meet here</span>}
     </button>
   );
@@ -204,6 +210,9 @@ export function GenerationView({
   const layout = useMemo(
     () => layOutGenerations(familyTree, layoutRestriction),
     [familyTree, layoutRestriction],
+  );
+  const showsQuality = layout.cards.some(
+    ({ individual }) => evidenceQuality(individual) !== undefined,
   );
   const highlightedLinks = useMemo(
     () =>
@@ -393,6 +402,7 @@ export function GenerationView({
           </button>
         </div>
         <LinkLegend showsHighlightedLinks={highlightedLinks.size > 0} />
+        {showsQuality && <QualityLegend />}
         <ShownCount shown={layout.cards.length} total={familyTree.individuals.length} />
       </div>
       {ancestorCard && (

@@ -103,6 +103,7 @@ export class FamilyTreeIndex {
         'sourceId' in citation ? citation.sourceId : null,
         'description' in citation ? citation.description : null,
         citation.page,
+        citation.quality,
       ]),
     );
     return [...byReference.values()].flatMap((group) => {
