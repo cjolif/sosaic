@@ -1,4 +1,4 @@
-import type { Filiation, Individual, LifeEvent } from '@sosaic/gedcom';
+import type { Filiation, FiliationStatus, Individual, LifeEvent } from '@sosaic/gedcom';
 import type { CitedSource, Relatives } from '../family-tree/family-tree-index';
 import { CitedSourceList } from './CitedSourceList';
 import { eventDateLabel } from './event-date-label';
@@ -32,6 +32,12 @@ const FILIATION_LABELS: Record<Filiation, string | undefined> = {
   foster: 'foster',
   sealing: 'sealing',
   other: 'other filiation',
+};
+
+const STATUS_LABELS: Record<FiliationStatus, string | undefined> = {
+  challenged: 'challenged',
+  disproven: 'disproven',
+  proven: undefined,
 };
 
 interface Relative {
@@ -126,9 +132,11 @@ export function IndividualDetails({
       </dl>
       <RelativeList
         title="Parents"
-        relatives={relatives.parents.map(({ individual: parent, filiation }) => ({
+        relatives={relatives.parents.map(({ individual: parent, filiation, status }) => ({
           individual: parent,
-          qualifier: FILIATION_LABELS[filiation],
+          qualifier: [FILIATION_LABELS[filiation], status && STATUS_LABELS[status]]
+            .filter(Boolean)
+            .join(', '),
         }))}
         onSelect={onSelect}
       />
@@ -139,7 +147,10 @@ export function IndividualDetails({
       />
       <RelativeList
         title="Children"
-        relatives={relatives.children.map((child) => ({ individual: child }))}
+        relatives={relatives.children.map(({ individual: child, status }) => ({
+          individual: child,
+          qualifier: status && STATUS_LABELS[status],
+        }))}
         onSelect={onSelect}
       />
       {individual.notes.length > 0 && (

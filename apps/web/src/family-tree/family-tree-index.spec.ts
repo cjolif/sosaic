@@ -101,7 +101,24 @@ describe('FamilyTreeIndex', () => {
     const relatives = index.relativesOf(father);
 
     expect(names(relatives.spouses)).toEqual(['@MOTHER@']);
-    expect(names(relatives.children)).toEqual(['@CHILD@']);
+    expect(names(relatives.children.map(({ individual: child }) => child))).toEqual(['@CHILD@']);
+  });
+
+  it('gives the status of a filiation to the parents and to the child', () => {
+    const child = individual('@CHILD@', {
+      childInFamilies: [{ familyId: '@F2@', filiation: 'unknown', status: 'disproven' }],
+    });
+    const disproven = new FamilyTreeIndex({
+      ...familyTree,
+      individuals: [...familyTree.individuals.filter(({ id }) => id !== '@CHILD@'), child],
+    });
+    const mother = disproven.individual('@ADOPTIVE_MOTHER@');
+    if (!mother) throw new Error('fixture');
+
+    expect(disproven.relativesOf(child).parents).toMatchObject([{ status: 'disproven' }]);
+    expect(disproven.relativesOf(mother).children).toEqual([
+      { individual: child, status: 'disproven' },
+    ]);
   });
 
   describe('cited sources', () => {

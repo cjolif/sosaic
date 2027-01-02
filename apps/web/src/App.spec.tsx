@@ -32,7 +32,7 @@ const familyTree: FamilyTree = {
       events: [{ type: 'death' }],
       notes: [],
       sourceCitations: [],
-      childInFamilies: [{ familyId: '@F1@', filiation: 'adopted' }],
+      childInFamilies: [{ familyId: '@F1@', filiation: 'adopted', status: 'challenged' }],
       spouseInFamilyIds: [],
     },
   ],
@@ -121,13 +121,14 @@ describe('App', () => {
 
     const details = screen.getByRole('article');
     expect(within(details).getByRole('heading', { name: 'Paul Martin' })).toBeInTheDocument();
-    expect(within(details).getByText('(adoptive)')).toBeInTheDocument();
+    expect(within(details).getByText('(adoptive, challenged)')).toBeInTheDocument();
     expect(within(details).getByText('Death').nextElementSibling).toHaveTextContent('Yes');
 
     await user.click(within(details).getByRole('button', { name: 'Jean Martin' }));
 
     expect(within(details).getByRole('heading', { name: 'Jean Martin' })).toBeInTheDocument();
     expect(within(details).getByText('12 March 1890, Lyon')).toBeInTheDocument();
+    expect(within(details).getByText('(challenged)')).toBeInTheDocument();
     expect(within(details).getByText('Printer, Lyon')).toBeInTheDocument();
     expect(within(details).getByText('Burial')).toBeInTheDocument();
     expect(within(details).getByText('Moved to Paris in 1930')).toBeInTheDocument();

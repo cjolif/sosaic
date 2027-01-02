@@ -16,6 +16,7 @@ The same words are used in the code, the API and the UI.
 | Individual            | A person (GEDCOM `INDI` record).                                                                                                                                                                     |
 | Family                | A couple and their children (GEDCOM `FAM` record).                                                                                                                                                   |
 | Filiation             | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                                                   |
+| Filiation status      | How sure a filiation is: challenged, disproven or proven. Disproven filiations are ignored by Sosa numbers, lines of descent and descendants.                                                        |
 | Life event            | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
 | Source                | A book, register, census… that information comes from (GEDCOM `SOUR` record).                                                                                                                        |
 | Source citation       | Refers to the source of an individual, family or life event, and where to look in it.                                                                                                                |
@@ -92,7 +93,9 @@ Individuals whose sources are rated take the color of their best evidence, inclu
 their life events: red for unreliable, orange for questionable, pale green for secondary and green for
 primary. The others have the color of their generation.
 
-Selecting an individual highlights in orange the link to their parents and their path to the Sosa
+Links are orange for a challenged filiation and red for a disproven one.
+
+Selecting an individual highlights in blue the link to their parents and their path to the Sosa
 root. Individuals without common ancestor with the root, such as the spouse of an uncle, have no
 path.
 

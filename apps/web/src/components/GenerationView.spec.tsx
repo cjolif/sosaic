@@ -82,6 +82,26 @@ describe('GenerationView', () => {
     ).toHaveLength(4);
   });
 
+  it('marks challenged and disproven filiations, and explains them', () => {
+    const doubtful = {
+      ...familyTree,
+      individuals: familyTree.individuals.map((individual) => ({
+        ...individual,
+        childInFamilies: individual.childInFamilies.map((childInFamily) => ({
+          ...childInFamily,
+          status: individual.id === 'child' ? ('challenged' as const) : ('disproven' as const),
+        })),
+      })),
+    };
+    const { viewport } = renderView(doubtful);
+
+    expect(
+      [...viewport.querySelectorAll('path')].map((path) => path.getAttribute('data-status')).sort(),
+    ).toEqual(['challenged', 'disproven']);
+    expect(screen.getByText('Challenged filiation')).toBeInTheDocument();
+    expect(screen.getByText('Disproven filiation')).toBeInTheDocument();
+  });
+
   it('does not explain the quality of sources when none is rated', () => {
     renderView();
 

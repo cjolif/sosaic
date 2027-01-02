@@ -161,4 +161,33 @@ describe('layOutGenerations', () => {
     expect(layout.links.map(({ childId }) => childId).sort()).toEqual(['child', 'father']);
     expect(cardOf(layout, 'grandfather').generation).toBe(cardOf(whole, 'grandfather').generation);
   });
+
+  it('gives links the status of their filiation, and leaves disproven children out of descendants', () => {
+    const familyTree = familyTreeOf([['father', undefined, 'proven child', 'disproven child']]);
+    const withStatus = {
+      ...familyTree,
+      individuals: familyTree.individuals.map((individual) =>
+        individual.id === 'disproven child'
+          ? {
+              ...individual,
+              childInFamilies: [
+                { familyId: 'F1', filiation: 'unknown', status: 'disproven' } as const,
+              ],
+            }
+          : individual,
+      ),
+    };
+
+    expect(
+      layOutGenerations(withStatus).links.map(({ childId, status }) => [childId, status]),
+    ).toEqual([
+      ['proven child', undefined],
+      ['disproven child', 'disproven'],
+    ]);
+    expect(
+      layOutGenerations(withStatus, { descendantsOf: 'father' }).cards.map(
+        ({ individual }) => individual.id,
+      ),
+    ).toEqual(['father', 'proven child']);
+  });
 });
