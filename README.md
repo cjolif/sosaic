@@ -157,9 +157,10 @@ docker compose up --build   # http://localhost:8080
 ## Known limitations
 
 - Files must be UTF-8 (or ASCII). ANSEL-encoded GEDCOM files will show garbled accented characters.
-- Dates are displayed as written in the file (`ABT 1895`, `BET 1900 AND 1910`); they are not
-  interpreted yet.
-- Only births, deaths, marriages and notes are read; other events and sources are ignored.
+- Dual years (`11 FEB 1750/51`), date phrases and calendars other than the Gregorian one are
+  displayed as written in the file, but not interpreted.
+- Only some life events are read: births, baptisms, christenings, deaths, burials, occupations,
+  residences and marriages. Other events, sources and multimedia are ignored.
 
 [GEDCOM support](docs/gedcom-support.md) lists every GEDCOM tag with its support status, and the
 implementation priorities.
