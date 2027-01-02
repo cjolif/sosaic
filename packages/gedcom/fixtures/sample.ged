@@ -15,6 +15,7 @@
 2 PLAC Lyon, Rhône, France
 2 SOUR @S1@
 3 PAGE 1890, entry 312
+3 QUAY 3
 1 DEAT
 2 DATE 3 JAN 1960
 2 PLAC Paris, France
@@ -32,6 +33,8 @@
 1 SEX F
 1 BIRT
 2 DATE ABT 1895
+2 SOUR Interview of Paul Martin
+3 QUAY 1
 1 BAPM
 2 DATE 14 APR 1895
 2 PLAC Nantes, France
@@ -42,6 +45,8 @@
 1 BIRT
 2 DATE 1921
 2 PLAC Paris, France
+2 SOUR Military register
+3 QUAY 2
 1 FAMC @F1@
 0 @F1@ FAM
 1 HUSB @I1@

@@ -1,6 +1,7 @@
 export type {
   CalendarDate,
   ChildInFamily,
+  CitationQuality,
   EventDate,
   Family,
   FamilyTree,
@@ -16,6 +17,8 @@ export type {
   SourceCitation,
   SourceLocation,
 } from './family-tree.js';
+export { CITATION_QUALITIES } from './family-tree.js';
+export { evidenceQuality } from './evidence-quality.js';
 export { compareCalendarDates, eventDateSortKey } from './event-date-order.js';
 export {
   computeSosaNumbers,

@@ -28,7 +28,7 @@ describe('parseFamilyTree', () => {
           type: 'birth',
           date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
           place: 'Lyon, Rhône, France',
-          sourceCitations: [{ sourceId: '@S1@', page: '1890, entry 312' }],
+          sourceCitations: [{ sourceId: '@S1@', page: '1890, entry 312', quality: 'primary' }],
         },
         {
           type: 'death',
@@ -262,6 +262,23 @@ describe('parseFamilyTree', () => {
 
       expect(individual?.notes).toEqual([]);
     });
+  });
+
+  it.each([
+    ['0', 'unreliable'],
+    ['1', 'questionable'],
+    ['2', 'secondary'],
+    ['3', 'primary'],
+    ['4', undefined],
+    ['good', undefined],
+  ])('reads QUAY %s as %s', (value, quality) => {
+    const [individual] = parseFamilyTree(
+      gedcom('0 @I1@ INDI', '1 SOUR @S1@', `2 QUAY ${value}`),
+    ).individuals;
+
+    expect(individual?.sourceCitations).toEqual([
+      { sourceId: '@S1@', ...(quality && { quality }) },
+    ]);
   });
 
   it('falls back to an unknown name and sex', () => {
