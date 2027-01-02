@@ -93,7 +93,9 @@ Individuals whose sources are rated take the color of their best evidence, inclu
 their life events: red for unreliable, orange for questionable, pale green for secondary and green for
 primary. The others have the color of their generation.
 
-Links are thicker, and orange for a challenged filiation or red for a disproven one.
+Links are thicker, and orange for a challenged filiation or red for a disproven one. The colors of all
+the ancestors above such a link are dimmed, even more for a disproven filiation. An ancestor of the
+Sosa root through several lines is only as doubtful as the surest one.
 
 Selecting an individual highlights in blue the link to their parents and their path to the Sosa
 root. Individuals without common ancestor with the root, such as the spouse of an uncle, have no

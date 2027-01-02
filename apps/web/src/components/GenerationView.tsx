@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { type AncestorDoubt, findDoubtfulAncestors } from '../family-tree/doubtful-ancestors';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -53,6 +54,11 @@ const CONTENT_TOP = HEADER_HEIGHT + MARGIN;
 const ZOOM_STEP = 1.25;
 /** Absorbs the rounding of scroll positions by browsers. */
 const SCROLL_TOLERANCE = 0.01;
+
+const DOUBT_LABELS: Record<AncestorDoubt, string> = {
+  challenged: 'ancestor through a challenged filiation',
+  disproven: 'ancestor through a disproven filiation',
+};
 
 /** Multiples of the golden angle keep the hues of neighboring generations far apart. */
 function generationColor(generation: number): CSSProperties {
@@ -136,6 +142,7 @@ const Card = memo(function Card({
   card: { individual, generation, x, y },
   selected,
   meetingPoint,
+  doubt,
   onSelect,
   onShowDescendants,
 }: {
@@ -143,18 +150,23 @@ const Card = memo(function Card({
   readonly selected: boolean;
   /** Lines of descent of the Sosa root meet on this individual. */
   readonly meetingPoint: boolean;
+  readonly doubt: AncestorDoubt | undefined;
   readonly onSelect: (id: string) => void;
   readonly onShowDescendants: (id: string) => void;
 }) {
   const quality = evidenceQuality(individual);
+  const labels = [quality && QUALITY_LABELS[quality], doubt && DOUBT_LABELS[doubt]].filter(
+    (label) => label !== undefined,
+  );
   return (
     <button
       type="button"
       className={meetingPoint ? `${styles.card} ${styles.meetingPoint}` : styles.card}
       style={{ ...generationColor(generation), left: x, top: y }}
       data-quality={quality}
+      data-doubt={doubt}
       aria-pressed={selected}
-      title={quality ? `${individual.name.full}, ${QUALITY_LABELS[quality]}` : individual.name.full}
+      title={[individual.name.full, ...labels].join(', ')}
       onClick={(event) => {
         if (event.ctrlKey || event.metaKey) {
           onShowDescendants(individual.id);
@@ -172,7 +184,11 @@ const Card = memo(function Card({
     >
       <span className={styles.name}>{individual.name.full}</span>
       <span className={styles.lifespan}>{lifespan(individual)}</span>
-      {quality && <span className={styles.visuallyHidden}>, {QUALITY_LABELS[quality]}</span>}
+      {labels.map((label) => (
+        <span key={label} className={styles.visuallyHidden}>
+          , {label}
+        </span>
+      ))}
       {meetingPoint && <span className={styles.visuallyHidden}>, lines of descent meet here</span>}
     </button>
   );
@@ -214,6 +230,10 @@ export function GenerationView({
   );
   const showsQuality = layout.cards.some(
     ({ individual }) => evidenceQuality(individual) !== undefined,
+  );
+  const doubtfulAncestors = useMemo(
+    () => findDoubtfulAncestors(familyTree, sosaRootId),
+    [familyTree, sosaRootId],
   );
   const highlightedLinks = useMemo(
     () =>
@@ -469,6 +489,7 @@ export function GenerationView({
                 key={card.individual.id}
                 card={card}
                 selected={card.individual.id === selectedId}
+                doubt={doubtfulAncestors.get(card.individual.id)}
                 meetingPoint={pedigreeCollapse?.meetingPointIds.has(card.individual.id) ?? false}
                 onSelect={onSelect}
                 onShowDescendants={showDescendants}

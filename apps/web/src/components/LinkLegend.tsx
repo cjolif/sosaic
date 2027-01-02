@@ -36,13 +36,13 @@ export function LinkLegend({
       {statuses.has('challenged') && (
         <li>
           <LinkSample status="challenged" />
-          Challenged filiation
+          Challenged filiation, ancestors dimmed
         </li>
       )}
       {statuses.has('disproven') && (
         <li>
           <LinkSample status="disproven" />
-          Disproven filiation
+          Disproven filiation, ancestors dimmed more
         </li>
       )}
       {showsHighlightedLinks && (
