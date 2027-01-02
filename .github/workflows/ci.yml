@@ -37,8 +37,21 @@ jobs:
         app: [api, web]
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The merge commit of the pull request and its parents, to list what changed.
+          fetch-depth: 2
+      # Skips steps rather than the job: the ruleset of main requires the check of each matrix app,
+      # which a skipped job would not report.
+      - id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- ':(exclude)*.md'; then
+            echo 'markdown-only=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/setup-buildx-action@v4
+        if: steps.changes.outputs.markdown-only != 'true'
       - uses: docker/build-push-action@v7
+        if: steps.changes.outputs.markdown-only != 'true'
         with:
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
