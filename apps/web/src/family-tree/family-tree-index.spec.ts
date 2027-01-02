@@ -8,6 +8,7 @@ const individual = (id: string, links: Partial<Individual> = {}): Individual => 
   sex: 'U',
   events: [],
   notes: [],
+  sourceCitations: [],
   childInFamilies: [],
   spouseInFamilyIds: [],
   ...links,
@@ -33,9 +34,18 @@ const familyTree: FamilyTree = {
       wifeId: '@MOTHER@',
       childIds: ['@CHILD@', '@GHOST@'],
       events: [],
+      sourceCitations: [],
     },
-    { id: '@F2@', wifeId: '@ADOPTIVE_MOTHER@', childIds: ['@CHILD@'], events: [] },
+    {
+      id: '@F2@',
+      wifeId: '@ADOPTIVE_MOTHER@',
+      childIds: ['@CHILD@'],
+      events: [],
+      sourceCitations: [],
+    },
   ],
+  sources: [],
+  repositories: [],
 };
 
 describe('FamilyTreeIndex', () => {

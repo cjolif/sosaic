@@ -10,7 +10,11 @@ export type {
   LifeEvent,
   LifeEventType,
   PersonalName,
+  Repository,
   Sex,
+  Source,
+  SourceCitation,
+  SourceLocation,
 } from './family-tree.js';
 export { compareCalendarDates, eventDateSortKey } from './event-date-order.js';
 export {

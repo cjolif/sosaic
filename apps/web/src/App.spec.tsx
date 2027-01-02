@@ -21,6 +21,7 @@ const familyTree: FamilyTree = {
         { type: 'burial', place: 'Paris' },
       ],
       notes: ['Moved to Paris in 1930'],
+      sourceCitations: [],
       childInFamilies: [],
       spouseInFamilyIds: ['@F1@'],
     },
@@ -30,11 +31,16 @@ const familyTree: FamilyTree = {
       sex: 'M',
       events: [{ type: 'death' }],
       notes: [],
+      sourceCitations: [],
       childInFamilies: [{ familyId: '@F1@', filiation: 'adopted' }],
       spouseInFamilyIds: [],
     },
   ],
-  families: [{ id: '@F1@', husbandId: '@I1@', childIds: ['@I2@'], events: [] }],
+  families: [
+    { id: '@F1@', husbandId: '@I1@', childIds: ['@I2@'], events: [], sourceCitations: [] },
+  ],
+  sources: [],
+  repositories: [],
 };
 
 const gedcomFile = new File(['0 HEAD'], 'tree.ged');
@@ -52,6 +58,7 @@ const person = (id: string, full: string, links: Partial<Individual> = {}): Indi
   sex: 'U',
   events: [],
   notes: [],
+  sourceCitations: [],
   childInFamilies: [],
   spouseInFamilyIds: [],
   ...links,
@@ -70,8 +77,17 @@ const sosaFamilyTree: FamilyTree = {
     person('@ROSE@', 'Rose Petit', { events: bornIn(1925), spouseInFamilyIds: ['@F1@'] }),
   ],
   families: [
-    { id: '@F1@', husbandId: '@LOUIS@', wifeId: '@ROSE@', childIds: ['@CLAIRE@'], events: [] },
+    {
+      id: '@F1@',
+      husbandId: '@LOUIS@',
+      wifeId: '@ROSE@',
+      childIds: ['@CLAIRE@'],
+      events: [],
+      sourceCitations: [],
+    },
   ],
+  sources: [],
+  repositories: [],
 };
 
 const individualList = () =>

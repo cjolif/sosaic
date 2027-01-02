@@ -14,11 +14,14 @@ The same words are used in the code, the API and the UI.
 | Term              | Meaning                                                                                                                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GEDCOM file       | A genealogy file in the GEDCOM format (5.5.1, most of 7.0 reads fine).                                                                                                                               |
-| Family tree       | Everything read from a GEDCOM file: its header, individuals and families.                                                                                                                            |
+| Family tree       | Everything read from a GEDCOM file: its header, individuals, families, sources and repositories.                                                                                                     |
 | Individual        | A person (GEDCOM `INDI` record).                                                                                                                                                                     |
 | Family            | A couple and their children (GEDCOM `FAM` record).                                                                                                                                                   |
 | Filiation         | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                                                   |
 | Life event        | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
+| Source            | A book, register, census… that information comes from (GEDCOM `SOUR` record).                                                                                                                        |
+| Source citation   | Refers to the source of an individual, family or life event, and where to look in it.                                                                                                                |
+| Repository        | An archive or library holding sources (GEDCOM `REPO` record).                                                                                                                                        |
 | Event date        | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                                                      |
 | Generation        | Rank of an individual in the family tree, 1 being the youngest. Spouses share a generation.                                                                                                          |
 | GEDCOM structure  | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                                                                                                            |
@@ -160,7 +163,7 @@ docker compose up --build   # http://localhost:8080
 - Dual years (`11 FEB 1750/51`), date phrases and calendars other than the Gregorian one are
   displayed as written in the file, but not interpreted.
 - Only some life events are read: births, baptisms, christenings, deaths, burials, occupations,
-  residences and marriages. Other events, sources and multimedia are ignored.
+  residences and marriages. Other events and multimedia are ignored.
 
 [GEDCOM support](docs/gedcom-support.md) lists every GEDCOM tag with its support status, and the
 implementation priorities.

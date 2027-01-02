@@ -13,6 +13,8 @@
 1 BIRT
 2 DATE 12 MAR 1890
 2 PLAC Lyon, Rhône, France
+2 SOUR @S1@
+3 PAGE 1890, entry 312
 1 DEAT
 2 DATE 3 JAN 1960
 2 PLAC Paris, France
@@ -24,6 +26,7 @@
 1 NOTE Worked as a printer
 2 CONT in Lyon before moving
 2 CONC  to Paris.
+1 SOUR Family papers kept by Paul Martin
 0 @I2@ INDI
 1 NAME Élise /Durand/
 1 SEX F
@@ -47,4 +50,20 @@
 1 MARR
 2 DATE 20 JUN 1919
 2 PLAC Paris, France
+2 SOUR @S2@
+3 PAGE Entry 845
+1 SOUR @S2@
+0 @S1@ SOUR
+1 TITL Civil registration of Lyon, births
+1 AUTH City of Lyon
+1 REPO @R1@
+2 CALN 2E 1745
+0 @S2@ SOUR
+1 TITL Civil registration of Paris, marriages
+1 PUBL Digitized by the Archives de Paris, 2009
+1 REPO @R2@
+0 @R1@ REPO
+1 NAME Archives municipales de Lyon
+0 @R2@ REPO
+1 NAME Archives de Paris
 0 TRLR
