@@ -19,7 +19,7 @@ interface BirthParents {
 
 /**
  * Parents of each individual in the Sosa sense: the partners of their first birth family. Adoptive,
- * foster and sealing families are left out; a family with unknown filiation counts as birth.
+ * foster, sealing and disproven families are left out; a family with unknown filiation counts as birth.
  */
 function birthParentsById({ individuals, families }: FamilyTree): Map<string, BirthParents> {
   const individualIds = new Set(individuals.map(({ id }) => id));
@@ -30,7 +30,10 @@ function birthParentsById({ individuals, families }: FamilyTree): Map<string, Bi
   return new Map(
     individuals.flatMap(({ id, childInFamilies }) => {
       const family = childInFamilies
-        .filter(({ filiation }) => filiation === 'birth' || filiation === 'unknown')
+        .filter(
+          ({ filiation, status }) =>
+            (filiation === 'birth' || filiation === 'unknown') && status !== 'disproven',
+        )
         .map(({ familyId }) => familiesById.get(familyId))
         .find((candidate) => candidate !== undefined);
       if (!family) {

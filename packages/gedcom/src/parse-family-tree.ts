@@ -5,6 +5,7 @@ import {
   type Family,
   type FamilyTree,
   type Filiation,
+  type FiliationStatus,
   type GedcomHeader,
   type Individual,
   type LifeEvent,
@@ -160,13 +161,26 @@ function toFiliation(pedigree: string | undefined): Filiation {
   return FILIATIONS.find((filiation) => filiation === normalized) ?? 'other';
 }
 
+const FILIATION_STATUSES: readonly FiliationStatus[] = ['challenged', 'disproven', 'proven'];
+
+function toFiliationStatus(value: string | undefined): FiliationStatus | undefined {
+  const normalized = value?.trim().toLowerCase();
+  return FILIATION_STATUSES.find((status) => status === normalized);
+}
+
 function toChildInFamilies(node: GedcomStructure): ChildInFamily[] {
   return node.children
     .filter((candidate) => candidate.tag === 'FAMC')
     .flatMap((famc) =>
       famc.pointer === undefined
         ? []
-        : [{ familyId: famc.pointer, filiation: toFiliation(childValue(famc, 'PEDI')) }],
+        : [
+            {
+              familyId: famc.pointer,
+              filiation: toFiliation(childValue(famc, 'PEDI')),
+              ...optional('status', toFiliationStatus(childValue(famc, 'STAT'))),
+            },
+          ],
     );
 }
 

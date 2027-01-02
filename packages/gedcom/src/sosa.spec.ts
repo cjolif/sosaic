@@ -315,6 +315,25 @@ describe('findPedigreeCollapse', () => {
   });
 });
 
+describe('disproven filiations', () => {
+  const familyTree = gedcom(
+    ...individual('ROOT', '1 FAMC @F1@', '2 STAT disproven', '1 FAMC @F2@', '2 STAT challenged'),
+    ...individual('DISPROVEN'),
+    ...individual('CHALLENGED'),
+    ...family('F1', { husband: 'DISPROVEN', children: ['ROOT'] }),
+    ...family('F2', { husband: 'CHALLENGED', children: ['ROOT'] }),
+  );
+
+  it('are not numbered, unlike challenged ones', () => {
+    expect(numbersOf(familyTree, '@ROOT@')).toEqual({ '@ROOT@': [1n], '@CHALLENGED@': [2n] });
+  });
+
+  it('do not lead to the root', () => {
+    expect(findPathToSosaRoot(familyTree, '@ROOT@', '@DISPROVEN@')).toEqual([]);
+    expect(findPathToSosaRoot(familyTree, '@ROOT@', '@CHALLENGED@')).toHaveLength(1);
+  });
+});
+
 describe('findPathToSosaRoot', () => {
   const sample = parseFamilyTree(
     readFileSync(new URL('../fixtures/pedigree-collapse.ged', import.meta.url), 'utf8'),
