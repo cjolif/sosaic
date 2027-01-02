@@ -23,10 +23,12 @@ body {
 /* Also applies to highlighted links: the highlight must not hide a doubt. */
 path[data-status='challenged'] {
   stroke: light-dark(#e8590c, #ff922b);
+  stroke-width: 4;
 }
 
 path[data-status='disproven'] {
   stroke: light-dark(#d6202a, #ff5c5c);
+  stroke-width: 4;
 }
 
 /* Shared by the individuals of the tree and their legend. */

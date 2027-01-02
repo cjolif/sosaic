@@ -98,6 +98,11 @@
   stroke-width: 3;
 }
 
+/* Keeps their color, so only the width tells they are highlighted. */
+.highlightedLink:is([data-status='challenged'], [data-status='disproven']) {
+  stroke-width: 6;
+}
+
 .card {
   position: absolute;
   display: flex;
