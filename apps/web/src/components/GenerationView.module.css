@@ -112,8 +112,6 @@
     oklch(0.9 0.06 var(--generation-hue)),
     oklch(0.34 0.07 var(--generation-hue))
   );
-  --dimming: 0%;
-  --dimmed-border: color-mix(in oklab, var(--card-border), Canvas var(--dimming));
 
   position: absolute;
   display: flex;
@@ -122,9 +120,9 @@
   width: 200px;
   height: 48px;
   padding: 0 var(--space);
-  border: 1px solid var(--dimmed-border);
+  border: 1px solid var(--card-border);
   border-radius: 6px;
-  background: color-mix(in oklab, var(--card-background), Canvas var(--dimming));
+  background: var(--card-background);
   color: inherit;
   font: inherit;
   font-size: 0.875rem;
@@ -136,19 +134,46 @@
 /* The edge tells rated individuals from those colored by generation. */
 .card[data-quality] {
   padding-left: calc(var(--space) + 6px);
-  box-shadow: inset 6px 0 0 var(--dimmed-border);
+  box-shadow: inset 6px 0 0 var(--card-border);
 
   --card-border: var(--quality-border);
   --card-background: var(--quality-background);
 }
 
-/* Only the colors are dimmed: the text has to stay readable. */
+/* Crossed lines, closer and thicker for a disproven filiation. */
+.card[data-doubt] {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      var(--pattern-color) 0 var(--pattern-line),
+      transparent var(--pattern-line) var(--pattern-gap)
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      var(--pattern-color) 0 var(--pattern-line),
+      transparent var(--pattern-line) var(--pattern-gap)
+    );
+}
+
 .card[data-doubt='challenged'] {
-  --dimming: 50%;
+  --pattern-color: color-mix(in srgb, CanvasText 30%, transparent);
+  --pattern-line: 1px;
+  --pattern-gap: 9px;
 }
 
 .card[data-doubt='disproven'] {
-  --dimming: 80%;
+  --pattern-color: color-mix(in srgb, CanvasText 65%, transparent);
+  --pattern-line: 2px;
+  --pattern-gap: 7px;
+}
+
+/* Keeps the text readable above the pattern. */
+.card[data-doubt] :is(.name, .lifespan) {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--card-background);
 }
 
 .meetingPoint {
