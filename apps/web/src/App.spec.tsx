@@ -127,7 +127,7 @@ describe('App', () => {
     await user.click(within(details).getByRole('button', { name: 'Jean Martin' }));
 
     expect(within(details).getByRole('heading', { name: 'Jean Martin' })).toBeInTheDocument();
-    expect(within(details).getByText('12 MAR 1890, Lyon')).toBeInTheDocument();
+    expect(within(details).getByText('12 March 1890, Lyon')).toBeInTheDocument();
     expect(within(details).getByText('Printer, Lyon')).toBeInTheDocument();
     expect(within(details).getByText('Burial')).toBeInTheDocument();
     expect(within(details).getByText('Moved to Paris in 1930')).toBeInTheDocument();
