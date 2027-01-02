@@ -150,7 +150,7 @@ docker compose up --build   # http://localhost:8080
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/); the
   `commit-msg` hook checks them, and the `pre-commit` hook lints and formats staged files.
 - CI runs formatting, lint, type checking, tests, build, `pnpm audit` and the Docker builds on
-  every pull request.
+  every pull request. The Docker builds are skipped when only Markdown files change.
 - Dependencies are installed only once published for a day (`minimumReleaseAge`), to limit
   exposure to compromised releases.
 
