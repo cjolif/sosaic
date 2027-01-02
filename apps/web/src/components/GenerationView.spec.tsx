@@ -98,8 +98,15 @@ describe('GenerationView', () => {
     expect(
       [...viewport.querySelectorAll('path')].map((path) => path.getAttribute('data-status')).sort(),
     ).toEqual(['challenged', 'disproven']);
-    expect(screen.getByText('Challenged filiation')).toBeInTheDocument();
-    expect(screen.getByText('Disproven filiation')).toBeInTheDocument();
+    expect(screen.getByText('Challenged filiation, ancestors dimmed')).toBeInTheDocument();
+    expect(screen.getByText('Disproven filiation, ancestors dimmed more')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'child' })).not.toHaveAttribute('data-doubt');
+    expect(
+      screen.getByRole('button', { name: /father.*through a challenged filiation/ }),
+    ).toHaveAttribute('data-doubt', 'challenged');
+    expect(
+      screen.getByRole('button', { name: /grandfather.*through a disproven filiation/ }),
+    ).toHaveAttribute('data-doubt', 'disproven');
   });
 
   it('does not explain the quality of sources when none is rated', () => {
