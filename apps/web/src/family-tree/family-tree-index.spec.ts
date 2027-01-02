@@ -33,19 +33,28 @@ const familyTree: FamilyTree = {
       husbandId: '@FATHER@',
       wifeId: '@MOTHER@',
       childIds: ['@CHILD@', '@GHOST@'],
-      events: [],
-      sourceCitations: [],
+      events: [{ type: 'marriage', sourceCitations: [{ sourceId: '@S1@', page: 'p. 3' }] }],
+      sourceCitations: [{ description: 'Family papers' }],
     },
     {
       id: '@F2@',
       wifeId: '@ADOPTIVE_MOTHER@',
       childIds: ['@CHILD@'],
       events: [],
-      sourceCitations: [],
+      sourceCitations: [{ description: 'Court record' }],
     },
   ],
-  sources: [],
-  repositories: [],
+  sources: [
+    {
+      id: '@S1@',
+      title: 'Parish register',
+      locations: [
+        { repositoryId: '@R1@', callNumber: '4E 12' },
+        { repositoryId: '@MISSING@', callNumber: '1' },
+      ],
+    },
+  ],
+  repositories: [{ id: '@R1@', name: 'City archives' }],
 };
 
 describe('FamilyTreeIndex', () => {
@@ -93,5 +102,83 @@ describe('FamilyTreeIndex', () => {
 
     expect(names(relatives.spouses)).toEqual(['@MOTHER@']);
     expect(names(relatives.children)).toEqual(['@CHILD@']);
+  });
+
+  describe('cited sources', () => {
+    const parishRegister = {
+      source: familyTree.sources[0],
+      locations: [{ repository: { id: '@R1@', name: 'City archives' }, callNumber: '4E 12' }],
+    };
+
+    it('resolves the sources of an individual and their life events, with their repositories', () => {
+      const cited = index.citedSourcesOf(
+        individual('@I@', {
+          sourceCitations: [{ sourceId: '@S1@' }],
+          events: [{ type: 'birth', sourceCitations: [{ description: 'Diary', page: 'p. 1' }] }],
+        }),
+      );
+
+      expect(cited).toEqual([
+        {
+          ...parishRegister,
+          citation: { sourceId: '@S1@' },
+          subjects: [{ of: 'individual' }],
+        },
+        {
+          locations: [],
+          citation: { description: 'Diary', page: 'p. 1' },
+          subjects: [{ of: 'individual', event: 'birth' }],
+        },
+      ]);
+    });
+
+    it('resolves the sources of the families of a spouse', () => {
+      const mother = index.individual('@MOTHER@');
+      const father = index.individual('@FATHER@');
+      const adoptiveMother = index.individual('@ADOPTIVE_MOTHER@');
+      if (!mother || !father || !adoptiveMother) throw new Error('fixture');
+
+      expect(index.citedSourcesOf(father)).toEqual([
+        {
+          locations: [],
+          citation: { description: 'Family papers' },
+          subjects: [{ of: 'family', spouse: mother }],
+        },
+        {
+          ...parishRegister,
+          citation: { sourceId: '@S1@', page: 'p. 3' },
+          subjects: [{ of: 'family', event: 'marriage', spouse: mother }],
+        },
+      ]);
+      expect(index.citedSourcesOf(adoptiveMother)).toMatchObject([
+        { subjects: [{ of: 'family' }] },
+      ]);
+    });
+
+    it('groups what cites the same page of a source', () => {
+      const birth = { sourceId: '@S1@', page: 'p. 1' };
+      const cited = index.citedSourcesOf(
+        individual('@I@', {
+          events: [
+            { type: 'birth', sourceCitations: [birth] },
+            { type: 'baptism', sourceCitations: [birth] },
+            { type: 'death', sourceCitations: [{ sourceId: '@S1@', page: 'p. 2' }] },
+          ],
+        }),
+      );
+
+      expect(
+        cited.map(({ citation, subjects }) => [citation.page, subjects.map(({ event }) => event)]),
+      ).toEqual([
+        ['p. 1', ['birth', 'baptism']],
+        ['p. 2', ['death']],
+      ]);
+    });
+
+    it('ignores references to missing sources', () => {
+      expect(
+        index.citedSourcesOf(individual('@I@', { sourceCitations: [{ sourceId: '@MISSING@' }] })),
+      ).toEqual([]);
+    });
   });
 });

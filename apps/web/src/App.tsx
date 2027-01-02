@@ -101,6 +101,7 @@ export function App() {
               isSosaRoot={selected.id === sosaRoot?.id}
               onSetSosaRoot={setChosenSosaRootId}
               relatives={index.relativesOf(selected)}
+              citedSources={index.citedSourcesOf(selected)}
               onSelect={setSelectedId}
             />
           )}
