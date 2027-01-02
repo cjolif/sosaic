@@ -1,18 +1,20 @@
-import type {
-  ChildInFamily,
-  Family,
-  FamilyTree,
-  Filiation,
-  GedcomHeader,
-  Individual,
-  LifeEvent,
-  LifeEventType,
-  PersonalName,
-  Repository,
-  Sex,
-  Source,
-  SourceCitation,
-  SourceLocation,
+import {
+  CITATION_QUALITIES,
+  type ChildInFamily,
+  type CitationQuality,
+  type Family,
+  type FamilyTree,
+  type Filiation,
+  type GedcomHeader,
+  type Individual,
+  type LifeEvent,
+  type LifeEventType,
+  type PersonalName,
+  type Repository,
+  type Sex,
+  type Source,
+  type SourceCitation,
+  type SourceLocation,
 } from './family-tree.js';
 import { type GedcomStructure, parseGedcomRecords } from './gedcom-structure.js';
 import { parseEventDate } from './parse-event-date.js';
@@ -62,15 +64,22 @@ function toNotes(node: GedcomStructure, sharedNotes: SharedNotes): string[] {
     });
 }
 
+function toCitationQuality(value: string | undefined): CitationQuality | undefined {
+  return CITATION_QUALITIES.find((_, rating) => String(rating) === value?.trim());
+}
+
 function toSourceCitations(node: GedcomStructure): SourceCitation[] {
   return node.children
     .filter(({ tag }) => tag === 'SOUR')
     .flatMap((citation): SourceCitation[] => {
-      const page = optional('page', childValue(citation, 'PAGE'));
+      const details = {
+        ...optional('page', childValue(citation, 'PAGE')),
+        ...optional('quality', toCitationQuality(childValue(citation, 'QUAY'))),
+      };
       if (citation.pointer !== undefined) {
-        return [{ sourceId: citation.pointer, ...page }];
+        return [{ sourceId: citation.pointer, ...details }];
       }
-      return citation.value === undefined ? [] : [{ description: citation.value, ...page }];
+      return citation.value === undefined ? [] : [{ description: citation.value, ...details }];
     });
 }
 

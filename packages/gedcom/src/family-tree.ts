@@ -38,10 +38,16 @@ export type LifeEventType =
   | 'residence'
   | 'marriage';
 
+/** How reliable a source is for what it is cited for (GEDCOM QUAY), from the least reliable. */
+export const CITATION_QUALITIES = ['unreliable', 'questionable', 'secondary', 'primary'] as const;
+
+export type CitationQuality = (typeof CITATION_QUALITIES)[number];
+
 /** Refers to the source of some information: a source record, or a source described in place. */
 export type SourceCitation = ({ readonly sourceId: string } | { readonly description: string }) & {
   /** Where to look in the source, e.g. "p. 12, entry 3". */
   readonly page?: string;
+  readonly quality?: CitationQuality;
 };
 
 export interface LifeEvent {
