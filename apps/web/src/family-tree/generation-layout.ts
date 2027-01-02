@@ -1,5 +1,10 @@
-import type { FamilyTree, Individual } from '@sosaic/gedcom';
-import { type FamilyLinks, resolveFamilyLinks, withDescendants } from './family-links';
+import type { FamilyTree, FiliationStatus, Individual } from '@sosaic/gedcom';
+import {
+  type FamilyLinks,
+  filiationStatusIn,
+  resolveFamilyLinks,
+  withDescendants,
+} from './family-links';
 import { assignGenerations, type SpouseGroup } from './generations';
 
 export const CARD_WIDTH = 200;
@@ -28,6 +33,7 @@ export interface ChildLink {
   /** The parents the link starts from: both, unless they are apart. */
   readonly parentIds: readonly string[];
   readonly childId: string;
+  readonly status?: FiliationStatus;
   /** From the parents to the child, with one point per skipped generation in between. */
   readonly points: readonly Point[];
   readonly skipsGenerations: boolean;
@@ -95,12 +101,25 @@ export function layOutGenerations(
   restriction?: LayoutRestriction,
 ): GenerationLayout {
   const families = resolveFamilyLinks(familyTree);
+  const individualsById = new Map(
+    familyTree.individuals.map((individual) => [individual.id, individual]),
+  );
+  const statusOf = (familyId: string, childId: string) =>
+    filiationStatusIn(familyId, individualsById.get(childId));
   const members = new Map<string, PlacedMember>();
   const shownIds =
     restriction === undefined
       ? undefined
       : 'descendantsOf' in restriction
-        ? withDescendants(restriction.descendantsOf, families)
+        ? withDescendants(
+            restriction.descendantsOf,
+            families.map((family) => ({
+              ...family,
+              childIds: family.childIds.filter(
+                (id) => statusOf(family.familyId, id) !== 'disproven',
+              ),
+            })),
+          )
         : restriction.individualIds;
   const relatedBlocks = assignGenerations(
     familyTree.individuals.map(({ id }) => id),
@@ -146,7 +165,10 @@ export function layOutGenerations(
         },
       ];
     }),
-    links: routes.map((route) => toChildLink(route, xOf)),
+    links: routes.map((route) => {
+      const status = statusOf(route.familyId, route.childId);
+      return { ...toChildLink(route, xOf), ...(status && { status }) };
+    }),
   };
 }
 

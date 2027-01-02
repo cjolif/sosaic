@@ -1,4 +1,4 @@
-import type { FamilyTree } from '@sosaic/gedcom';
+import type { FamilyTree, FiliationStatus, Individual } from '@sosaic/gedcom';
 import { findLoop } from './find-loop';
 
 /** The parents and children of a family, restricted to individuals that exist. */
@@ -48,6 +48,14 @@ function parentIdsByChild(links: readonly FamilyLinks[]): ReadonlyMap<string, re
     }
   }
   return parentIdsOf;
+}
+
+/** How sure the relation between a child and the parents of a family is. */
+export function filiationStatusIn(
+  familyId: string,
+  child: Individual | undefined,
+): FiliationStatus | undefined {
+  return child?.childInFamilies.find((candidate) => candidate.familyId === familyId)?.status;
 }
 
 /** Returns an individual and their descendants. */

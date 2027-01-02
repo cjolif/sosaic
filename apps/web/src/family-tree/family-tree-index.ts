@@ -2,6 +2,7 @@ import type {
   Family,
   FamilyTree,
   Filiation,
+  FiliationStatus,
   Individual,
   LifeEvent,
   LifeEventType,
@@ -9,16 +10,23 @@ import type {
   Source,
   SourceCitation,
 } from '@sosaic/gedcom';
+import { filiationStatusIn } from './family-links';
 
 export interface Parent {
   readonly individual: Individual;
   readonly filiation: Filiation;
+  readonly status?: FiliationStatus;
+}
+
+export interface Child {
+  readonly individual: Individual;
+  readonly status?: FiliationStatus;
 }
 
 export interface Relatives {
   readonly parents: readonly Parent[];
   readonly spouses: readonly Individual[];
-  readonly children: readonly Individual[];
+  readonly children: readonly Child[];
 }
 
 /** What a source is cited for: an individual or one of their families, or a life event of these. */
@@ -65,12 +73,12 @@ export class FamilyTreeIndex {
     const spouseFamilies = families(individual.spouseInFamilyIds);
 
     return {
-      parents: individual.childInFamilies.flatMap(({ familyId, filiation }) => {
+      parents: individual.childInFamilies.flatMap(({ familyId, ...relation }) => {
         const family = this.familiesById.get(familyId);
         return family
           ? individuals([family.husbandId, family.wifeId]).map((parent) => ({
               individual: parent,
-              filiation,
+              ...relation,
             }))
           : [];
       }),
@@ -79,7 +87,12 @@ export class FamilyTreeIndex {
           .flatMap((family) => [family.husbandId, family.wifeId])
           .filter((id) => id !== individual.id),
       ),
-      children: individuals(spouseFamilies.flatMap((family) => family.childIds)),
+      children: spouseFamilies.flatMap((family) =>
+        individuals(family.childIds).map((child) => {
+          const status = filiationStatusIn(family.id, child);
+          return { individual: child, ...(status && { status }) };
+        }),
+      ),
     };
   }
 

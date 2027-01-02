@@ -144,7 +144,7 @@
 }
 
 .card[aria-pressed='true'] {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-highlight);
 }
 
 .name,

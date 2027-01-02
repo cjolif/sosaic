@@ -7,7 +7,7 @@
   --color-accent: #2f6f4f;
   --color-selected: color-mix(in srgb, var(--color-accent) 18%, transparent);
   --color-link: light-dark(#666, #aaa);
-  --color-highlight: light-dark(#e8590c, #ff922b);
+  --color-highlight: light-dark(#1769e0, #64a8ff);
   --link-skipping-dashes: 6 4;
   --space: 0.5rem;
 }
@@ -18,6 +18,15 @@
 
 body {
   margin: 0;
+}
+
+/* Also applies to highlighted links: the highlight must not hide a doubt. */
+path[data-status='challenged'] {
+  stroke: light-dark(#e8590c, #ff922b);
+}
+
+path[data-status='disproven'] {
+  stroke: light-dark(#d6202a, #ff5c5c);
 }
 
 /* Shared by the individuals of the tree and their legend. */

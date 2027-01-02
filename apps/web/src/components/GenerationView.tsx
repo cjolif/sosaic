@@ -119,6 +119,7 @@ const Links = memo(function Links({
         <path
           key={index}
           d={linkPath(link)}
+          data-status={link.status}
           className={[
             link.skipsGenerations && styles.skippingLink,
             isHighlighted && styles.highlightedLink,
@@ -401,7 +402,10 @@ export function GenerationView({
             Fit
           </button>
         </div>
-        <LinkLegend showsHighlightedLinks={highlightedLinks.size > 0} />
+        <LinkLegend
+          statuses={new Set(layout.links.map(({ status }) => status))}
+          showsHighlightedLinks={highlightedLinks.size > 0}
+        />
         {showsQuality && <QualityLegend />}
         <ShownCount shown={layout.cards.length} total={familyTree.individuals.length} />
       </div>
