@@ -28,6 +28,7 @@ describe('parseFamilyTree', () => {
           type: 'birth',
           date: { kind: 'exact', text: '12 MAR 1890', date: { year: 1890, month: 3, day: 12 } },
           place: 'Lyon, Rhône, France',
+          sourceCitations: [{ sourceId: '@S1@', page: '1890, entry 312' }],
         },
         {
           type: 'death',
@@ -38,6 +39,7 @@ describe('parseFamilyTree', () => {
         { type: 'occupation', description: 'Printer', place: 'Lyon, Rhône, France' },
       ],
       notes: ['Worked as a printer\nin Lyon before moving to Paris.'],
+      sourceCitations: [{ description: 'Family papers kept by Paul Martin' }],
       childInFamilies: [],
       spouseInFamilyIds: ['@F1@'],
     });
@@ -55,9 +57,64 @@ describe('parseFamilyTree', () => {
             type: 'marriage',
             date: { kind: 'exact', text: '20 JUN 1919', date: { year: 1919, month: 6, day: 20 } },
             place: 'Paris, France',
+            sourceCitations: [{ sourceId: '@S2@', page: 'Entry 845' }],
           },
         ],
+        sourceCitations: [{ sourceId: '@S2@' }],
       },
+    ]);
+  });
+
+  it('reads sources and the repositories holding them', () => {
+    const { sources, repositories } = parseFamilyTree(sample);
+
+    expect(sources).toEqual([
+      {
+        id: '@S1@',
+        title: 'Civil registration of Lyon, births',
+        author: 'City of Lyon',
+        locations: [{ repositoryId: '@R1@', callNumber: '2E 1745' }],
+      },
+      {
+        id: '@S2@',
+        title: 'Civil registration of Paris, marriages',
+        publication: 'Digitized by the Archives de Paris, 2009',
+        locations: [{ repositoryId: '@R2@' }],
+      },
+    ]);
+    expect(repositories).toEqual([
+      { id: '@R1@', name: 'Archives municipales de Lyon' },
+      { id: '@R2@', name: 'Archives de Paris' },
+    ]);
+  });
+
+  it('reads sources and repositories without detail', () => {
+    const { sources, repositories } = parseFamilyTree(
+      gedcom('0 @S1@ SOUR', '1 REPO', '0 @R1@ REPO'),
+    );
+
+    expect(sources).toEqual([{ id: '@S1@', locations: [] }]);
+    expect(repositories).toEqual([{ id: '@R1@' }]);
+  });
+
+  it('keeps every source citation in document order and ignores empty ones', () => {
+    const [individual] = parseFamilyTree(
+      gedcom(
+        '0 @I1@ INDI',
+        '1 SOUR @S2@',
+        '2 PAGE p. 12,',
+        '3 CONC  entry 3',
+        '1 SOUR',
+        '1 SOUR Interview of',
+        '2 CONT her daughter',
+        '1 SOUR @S1@',
+      ),
+    ).individuals;
+
+    expect(individual?.sourceCitations).toEqual([
+      { sourceId: '@S2@', page: 'p. 12, entry 3' },
+      { description: 'Interview of\nher daughter' },
+      { sourceId: '@S1@' },
     ]);
   });
 

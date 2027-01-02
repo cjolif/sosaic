@@ -8,6 +8,7 @@ const individual = (...events: LifeEvent[]): Individual => ({
   sex: 'M',
   events,
   notes: [],
+  sourceCitations: [],
   childInFamilies: [],
   spouseInFamilyIds: [],
 });

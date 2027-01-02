@@ -38,12 +38,20 @@ export type LifeEventType =
   | 'residence'
   | 'marriage';
 
+/** Refers to the source of some information: a source record, or a source described in place. */
+export type SourceCitation = ({ readonly sourceId: string } | { readonly description: string }) & {
+  /** Where to look in the source, e.g. "p. 12, entry 3". */
+  readonly page?: string;
+};
+
 export interface LifeEvent {
   readonly type: LifeEventType;
   readonly date?: EventDate;
   readonly place?: string;
   /** What the event is about when its type is not enough, e.g. the occupation ("Printer"). */
   readonly description?: string;
+  /** Left out when the event cites no source. */
+  readonly sourceCitations?: readonly SourceCitation[];
 }
 
 export interface PersonalName {
@@ -70,6 +78,8 @@ export interface Individual {
   /** In the order of the GEDCOM file. */
   readonly events: readonly LifeEvent[];
   readonly notes: readonly string[];
+  /** Sources of the individual as a whole; life events have their own. */
+  readonly sourceCitations: readonly SourceCitation[];
   /** Families in which the individual is a child (FAMC). */
   readonly childInFamilies: readonly ChildInFamily[];
   /** Families in which the individual is a spouse (FAMS). */
@@ -83,6 +93,29 @@ export interface Family {
   readonly childIds: readonly string[];
   /** In the order of the GEDCOM file. */
   readonly events: readonly LifeEvent[];
+  /** Sources of the family as a whole; life events have their own. */
+  readonly sourceCitations: readonly SourceCitation[];
+}
+
+/** Where a repository keeps a source. */
+export interface SourceLocation {
+  readonly repositoryId: string;
+  readonly callNumber?: string;
+}
+
+/** A book, register, census… that information comes from. */
+export interface Source {
+  readonly id: string;
+  readonly title?: string;
+  readonly author?: string;
+  readonly publication?: string;
+  readonly locations: readonly SourceLocation[];
+}
+
+/** An archive or library holding sources. */
+export interface Repository {
+  readonly id: string;
+  readonly name?: string;
 }
 
 export interface GedcomHeader {
@@ -95,4 +128,6 @@ export interface FamilyTree {
   readonly header: GedcomHeader;
   readonly individuals: readonly Individual[];
   readonly families: readonly Family[];
+  readonly sources: readonly Source[];
+  readonly repositories: readonly Repository[];
 }

@@ -24,6 +24,7 @@ export function familyTreeOf(
       sex: 'U',
       events: [],
       notes: [],
+      sourceCitations: [],
       childInFamilies: familyIds(([, , ...childIds]) => childIds.includes(id)).map((familyId) => ({
         familyId,
         filiation: 'unknown',
@@ -36,6 +37,9 @@ export function familyTreeOf(
       ...(wifeId === undefined ? {} : { wifeId }),
       childIds,
       events: [],
+      sourceCitations: [],
     })),
+    sources: [],
+    repositories: [],
   };
 }

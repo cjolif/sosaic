@@ -8,7 +8,11 @@ import type {
   LifeEvent,
   LifeEventType,
   PersonalName,
+  Repository,
   Sex,
+  Source,
+  SourceCitation,
+  SourceLocation,
 } from './family-tree.js';
 import { type GedcomStructure, parseGedcomRecords } from './gedcom-structure.js';
 import { parseEventDate } from './parse-event-date.js';
@@ -58,6 +62,18 @@ function toNotes(node: GedcomStructure, sharedNotes: SharedNotes): string[] {
     });
 }
 
+function toSourceCitations(node: GedcomStructure): SourceCitation[] {
+  return node.children
+    .filter(({ tag }) => tag === 'SOUR')
+    .flatMap((citation): SourceCitation[] => {
+      const page = optional('page', childValue(citation, 'PAGE'));
+      if (citation.pointer !== undefined) {
+        return [{ sourceId: citation.pointer, ...page }];
+      }
+      return citation.value === undefined ? [] : [{ description: citation.value, ...page }];
+    });
+}
+
 function nonEmpty(value: string | undefined): string | undefined {
   return value === '' ? undefined : value;
 }
@@ -98,11 +114,13 @@ function toLifeEvents(
 }
 
 function toLifeEvent(node: GedcomStructure, type: LifeEventType): LifeEvent {
+  const sourceCitations = toSourceCitations(node);
   return {
     type,
     ...optional('description', DESCRIBED_EVENT_TAGS.has(node.tag) ? node.value : undefined),
     ...optional('date', mapOptional(childValue(node, 'DATE'), parseEventDate)),
     ...optional('place', childValue(node, 'PLAC')),
+    ...optional('sourceCitations', sourceCitations.length > 0 ? sourceCitations : undefined),
   };
 }
 
@@ -158,6 +176,7 @@ function toIndividual(
     sex: toSex(childValue(node, 'SEX')),
     events: toLifeEvents(node, INDIVIDUAL_EVENT_TYPES),
     notes: toNotes(node, sharedNotes),
+    sourceCitations: toSourceCitations(node),
     childInFamilies: toChildInFamilies(node),
     spouseInFamilyIds: childPointers(node, 'FAMS'),
   };
@@ -170,7 +189,37 @@ function toFamily(node: GedcomStructure & { xref: string }): Family {
     ...optional('wifeId', childPointer(node, 'WIFE')),
     childIds: childPointers(node, 'CHIL'),
     events: toLifeEvents(node, FAMILY_EVENT_TYPES),
+    sourceCitations: toSourceCitations(node),
   };
+}
+
+function toSourceLocations(node: GedcomStructure): SourceLocation[] {
+  return node.children
+    .filter(({ tag }) => tag === 'REPO')
+    .flatMap((location) =>
+      location.pointer === undefined
+        ? []
+        : [
+            {
+              repositoryId: location.pointer,
+              ...optional('callNumber', childValue(location, 'CALN')),
+            },
+          ],
+    );
+}
+
+function toSource(node: GedcomStructure & { xref: string }): Source {
+  return {
+    id: node.xref,
+    ...optional('title', childValue(node, 'TITL')),
+    ...optional('author', childValue(node, 'AUTH')),
+    ...optional('publication', childValue(node, 'PUBL')),
+    locations: toSourceLocations(node),
+  };
+}
+
+function toRepository(node: GedcomStructure & { xref: string }): Repository {
+  return { id: node.xref, ...optional('name', childValue(node, 'NAME')) };
 }
 
 function toHeader(node: GedcomStructure): GedcomHeader {
@@ -195,5 +244,7 @@ export function parseFamilyTree(text: string): FamilyTree {
       .filter((record) => record.tag === 'INDI')
       .map((record) => toIndividual(record, sharedNotes)),
     families: identified.filter((record) => record.tag === 'FAM').map(toFamily),
+    sources: identified.filter((record) => record.tag === 'SOUR').map(toSource),
+    repositories: identified.filter((record) => record.tag === 'REPO').map(toRepository),
   };
 }
