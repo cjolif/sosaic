@@ -25,6 +25,8 @@ export interface IndividualCard extends Point {
 /** Links the parents of a family to one of their children. */
 export interface ChildLink {
   readonly familyId: string;
+  /** The parents the link starts from: both, unless they are apart. */
+  readonly parentIds: readonly string[];
   readonly childId: string;
   /** From the parents to the child, with one point per skipped generation in between. */
   readonly points: readonly Point[];
@@ -62,11 +64,18 @@ interface Connection {
 }
 
 interface PlacedMember extends Anchor {
+  readonly id: string;
   readonly position: number;
+}
+
+interface LinkStart {
+  readonly parentIds: readonly string[];
+  readonly anchor: Anchor;
 }
 
 interface LinkRoute {
   readonly familyId: string;
+  readonly parentIds: readonly string[];
   readonly childId: string;
   readonly anchors: readonly Anchor[];
 }
@@ -168,7 +177,7 @@ function toBlock(
   };
   for (const [position, id] of memberIds.entries()) {
     const offset = position * (CARD_HEIGHT + SPOUSE_GAP) + CARD_HEIGHT / 2;
-    members.set(id, { block, offset, position });
+    members.set(id, { id, block, offset, position });
   }
   return block;
 }
@@ -181,26 +190,29 @@ function routeLinks(
   return childIds.flatMap((childId) => {
     const child = members.get(childId);
     return child
-      ? starts.map((start) => ({
+      ? starts.map(({ parentIds: startIds, anchor }) => ({
           familyId,
+          parentIds: startIds,
           childId,
-          anchors: [start, ...crossedGenerations(start.block, child.block), child],
+          anchors: [anchor, ...crossedGenerations(anchor.block, child.block), child],
         }))
       : [];
   });
 }
 
 /** Children hang from between their parents, or from each parent when they are apart. */
-function linkStarts(parents: readonly PlacedMember[]): readonly Anchor[] {
+function linkStarts(parents: readonly PlacedMember[]): readonly LinkStart[] {
   const [first, second] = parents;
   if (!first || first.block !== second?.block) {
-    return parents;
+    return parents.map((parent) => ({ parentIds: [parent.id], anchor: parent }));
   }
+  const parentIds = [first.id, second.id];
   if (Math.abs(first.position - second.position) === 1) {
-    return [{ block: first.block, offset: (first.offset + second.offset) / 2 }];
+    const offset = (first.offset + second.offset) / 2;
+    return [{ parentIds, anchor: { block: first.block, offset } }];
   }
   // Other spouses stand in between: the parent at the edge of the group is the least ambiguous.
-  return [first.position > second.position ? first : second];
+  return [{ parentIds, anchor: first.position > second.position ? first : second }];
 }
 
 function crossedGenerations(parent: Block, child: Block): readonly Anchor[] {
@@ -312,12 +324,13 @@ function stack(column: readonly Block[], targetOf: (block: Block) => number): vo
 }
 
 function toChildLink(
-  { familyId, childId, anchors }: LinkRoute,
+  { familyId, parentIds, childId, anchors }: LinkRoute,
   xOf: (generation: number) => number,
 ): ChildLink {
   const last = anchors.length - 1;
   return {
     familyId,
+    parentIds,
     childId,
     points: anchors.flatMap(({ block, offset }, index) => {
       const x = xOf(block.generation);

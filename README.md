@@ -9,24 +9,25 @@ individuals and navigate between parents, spouses and children, as a list or as 
 
 The same words are used in the code, the API and the UI.
 
-| Term              | Meaning                                                                                                                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GEDCOM file       | A genealogy file in the GEDCOM format (5.5.1, most of 7.0 reads fine).                                                                                                                               |
-| Family tree       | Everything read from a GEDCOM file: its header, individuals, families, sources and repositories.                                                                                                     |
-| Individual        | A person (GEDCOM `INDI` record).                                                                                                                                                                     |
-| Family            | A couple and their children (GEDCOM `FAM` record).                                                                                                                                                   |
-| Filiation         | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                                                   |
-| Life event        | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
-| Source            | A book, register, census… that information comes from (GEDCOM `SOUR` record).                                                                                                                        |
-| Source citation   | Refers to the source of an individual, family or life event, and where to look in it.                                                                                                                |
-| Repository        | An archive or library holding sources (GEDCOM `REPO` record).                                                                                                                                        |
-| Event date        | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                                                      |
-| Generation        | Rank of an individual in the family tree, 1 being the youngest. Spouses share a generation.                                                                                                          |
-| GEDCOM structure  | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                                                                                                            |
-| Sosa number       | Ahnentafel number of an ancestor of the Sosa root: root = 1, father of n = 2n, mother of n = 2n + 1. Only birth parents are numbered; an ancestor reached through several lines has several numbers. |
-| Sosa root         | The individual whose ancestors are numbered. By default the one born most recently.                                                                                                                  |
-| Pedigree collapse | The Sosa root descending from the same ancestor through several lines, e.g. when cousins marry.                                                                                                      |
-| Meeting point     | An ancestor where lines of descent of the Sosa root meet: at least two of their children are ancestors of the root.                                                                                  |
+| Term                  | Meaning                                                                                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GEDCOM file           | A genealogy file in the GEDCOM format (5.5.1, most of 7.0 reads fine).                                                                                                                               |
+| Family tree           | Everything read from a GEDCOM file: its header, individuals, families, sources and repositories.                                                                                                     |
+| Individual            | A person (GEDCOM `INDI` record).                                                                                                                                                                     |
+| Family                | A couple and their children (GEDCOM `FAM` record).                                                                                                                                                   |
+| Filiation             | How a child relates to the parents of a family: birth, adopted, foster, sealing, other or unknown.                                                                                                   |
+| Life event            | What happened to an individual or family, with its date, place and description: birth, baptism, death, burial, marriage, and facts such as occupation or residence.                                  |
+| Source                | A book, register, census… that information comes from (GEDCOM `SOUR` record).                                                                                                                        |
+| Source citation       | Refers to the source of an individual, family or life event, and where to look in it.                                                                                                                |
+| Repository            | An archive or library holding sources (GEDCOM `REPO` record).                                                                                                                                        |
+| Event date            | When a life event happened, as written in the GEDCOM file and interpreted: exact, approximate, range or period.                                                                                      |
+| Generation            | Rank of an individual in the family tree, 1 being the youngest. Spouses share a generation.                                                                                                          |
+| GEDCOM structure      | One GEDCOM line with its subordinate lines. Internal to `@sosaic/gedcom`.                                                                                                                            |
+| Sosa number           | Ahnentafel number of an ancestor of the Sosa root: root = 1, father of n = 2n, mother of n = 2n + 1. Only birth parents are numbered; an ancestor reached through several lines has several numbers. |
+| Sosa root             | The individual whose ancestors are numbered. By default the one born most recently.                                                                                                                  |
+| Pedigree collapse     | The Sosa root descending from the same ancestor through several lines, e.g. when cousins marry.                                                                                                      |
+| Path to the Sosa root | The lines of descent linking an individual to the Sosa root, through their nearest common ancestors unless one descends from the other.                                                              |
+| Meeting point         | An ancestor where lines of descent of the Sosa root meet: at least two of their children are ancestors of the root.                                                                                  |
 
 ## Architecture
 
@@ -86,18 +87,23 @@ The tree shows one column per generation, the youngest on the left. An individua
 an ancestor is reached through paths of different lengths, the longest one sets the generation and
 a dashed line marks the generations skipped by the shorter one.
 
+Selecting an individual highlights in orange the link to their parents and their path to the Sosa
+root. Individuals without common ancestor with the root, such as the spouse of an uncle, have no
+path.
+
 `M` keeps only the meeting points of the Sosa root, with a double border, and the lines linking them
 to the root: ancestors reached through a single line are hidden.
 
-| Key or mouse                    | Action                                                |
-| ------------------------------- | ----------------------------------------------------- |
-| `←` `→`                         | Move by one generation                                |
-| `↑` `↓`                         | Scroll                                                |
-| `+` `-`, Ctrl/Cmd + mouse wheel | Zoom in and out                                       |
-| `0`                             | Fit the family tree in the window                     |
-| Ctrl/Cmd + click                | Show only an individual and their descendants         |
-| `M`                             | Show where the lines of descent of the Sosa root meet |
-| `Esc`                           | Show everyone again                                   |
+| Key or mouse                     | Action                                                |
+| -------------------------------- | ----------------------------------------------------- |
+| `←` `→`                          | Move by one generation                                |
+| `↑` `↓`                          | Scroll                                                |
+| `+` `-`, Ctrl/Cmd + mouse wheel  | Zoom in and out                                       |
+| `0`                              | Fit the family tree in the window                     |
+| Click outside of the individuals | Unselect                                              |
+| Ctrl/Cmd + click                 | Show only an individual and their descendants         |
+| `M`                              | Show where the lines of descent of the Sosa root meet |
+| `Esc`                            | Show everyone again                                   |
 
 If the default ports are taken:
 

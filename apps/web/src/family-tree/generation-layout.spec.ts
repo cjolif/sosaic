@@ -52,7 +52,12 @@ describe('layOutGenerations', () => {
     const [link] = layout.links;
 
     expect(layout.links).toHaveLength(1);
-    expect(link).toMatchObject({ familyId: 'F1', childId: 'child', skipsGenerations: false });
+    expect(link).toMatchObject({
+      familyId: 'F1',
+      parentIds: ['father', 'mother'],
+      childId: 'child',
+      skipsGenerations: false,
+    });
     expect(link?.points).toEqual([
       {
         x: columnX(1),
@@ -89,7 +94,9 @@ describe('layOutGenerations', () => {
       ]),
     );
 
-    expect(layout.links.filter(({ childId }) => childId === 'child')).toHaveLength(2);
+    expect(
+      layout.links.filter(({ childId }) => childId === 'child').map(({ parentIds }) => parentIds),
+    ).toEqual([['father'], ['daughter']]);
   });
 
   it('links children to the outermost parent when other spouses stand in between', () => {

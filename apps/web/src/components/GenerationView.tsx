@@ -1,7 +1,13 @@
-import { type FamilyTree, findPedigreeCollapse } from '@sosaic/gedcom';
+import {
+  type FamilyTree,
+  findPathToSosaRoot,
+  findPedigreeCollapse,
+  type ParentLink,
+} from '@sosaic/gedcom';
 import {
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   memo,
   useCallback,
   useEffect,
@@ -31,7 +37,8 @@ interface GenerationViewProps {
   readonly familyTree: FamilyTree;
   readonly sosaRootId: string | undefined;
   readonly selectedId: string | undefined;
-  readonly onSelect: (id: string) => void;
+  /** Called without id to unselect. */
+  readonly onSelect: (id: string | undefined) => void;
 }
 
 /** What the tree shows besides everyone. */
@@ -73,24 +80,50 @@ function linkArea({ points }: ChildLink): Area {
   };
 }
 
+/** The links from an individual to their parents, and those on their path to the Sosa root. */
+function linksToHighlight(
+  links: readonly ChildLink[],
+  individualId: string,
+  pathToSosaRoot: readonly ParentLink[],
+): ReadonlySet<ChildLink> {
+  const pathByChild = Map.groupBy(pathToSosaRoot, ({ childId }) => childId);
+  const isOnPath = (link: ChildLink) =>
+    pathByChild
+      .get(link.childId)
+      ?.some(
+        ({ familyId, parentId }) => familyId === link.familyId && link.parentIds.includes(parentId),
+      );
+  return new Set(links.filter((link) => link.childId === individualId || isOnPath(link)));
+}
+
 const Links = memo(function Links({
   layout,
+  highlighted,
   visibleArea,
 }: {
   readonly layout: GenerationLayout;
+  readonly highlighted: ReadonlySet<ChildLink>;
   readonly visibleArea: Area;
 }) {
+  const visibleLinks = layout.links
+    .map((link, index) => ({ link, index, isHighlighted: highlighted.has(link) }))
+    .filter(({ link }) => intersects(linkArea(link), visibleArea))
+    // Drawn last, highlighted links stay above the links they cross.
+    .sort((a, b) => Number(a.isHighlighted) - Number(b.isHighlighted));
   return (
     <svg className={styles.links} width={layout.width} height={layout.height} aria-hidden="true">
-      {layout.links.map((link, index) =>
-        intersects(linkArea(link), visibleArea) ? (
-          <path
-            key={index}
-            d={linkPath(link)}
-            className={link.skipsGenerations ? styles.skippingLink : undefined}
-          />
-        ) : null,
-      )}
+      {visibleLinks.map(({ link, index, isHighlighted }) => (
+        <path
+          key={index}
+          d={linkPath(link)}
+          className={[
+            link.skipsGenerations && styles.skippingLink,
+            isHighlighted && styles.highlightedLink,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        />
+      ))}
     </svg>
   );
 });
@@ -172,6 +205,17 @@ export function GenerationView({
     () => layOutGenerations(familyTree, layoutRestriction),
     [familyTree, layoutRestriction],
   );
+  const highlightedLinks = useMemo(
+    () =>
+      selectedId === undefined
+        ? new Set<ChildLink>()
+        : linksToHighlight(
+            layout.links,
+            selectedId,
+            sosaRootId === undefined ? [] : findPathToSosaRoot(familyTree, sosaRootId, selectedId),
+          ),
+    [familyTree, sosaRootId, selectedId, layout],
+  );
   const ancestorCard = layout.cards.find(({ individual }) => individual.id === ancestorId);
   const sosaRootName = familyTree.individuals.find(({ id }) => id === sosaRootId)?.name.full;
 
@@ -234,8 +278,13 @@ export function GenerationView({
     }
   });
 
+  const revealedLayoutRef = useRef<GenerationLayout>(undefined);
   useEffect(() => {
-    reveal(selectedId);
+    // Unselecting leaves the view where it is.
+    if (selectedId !== undefined || revealedLayoutRef.current !== layout) {
+      revealedLayoutRef.current = layout;
+      reveal(selectedId);
+    }
   }, [layout, selectedId]);
 
   useEffect(() => {
@@ -295,6 +344,12 @@ export function GenerationView({
     m: togglePedigreeCollapse,
   };
 
+  const handleViewportClick = ({ target }: MouseEvent) => {
+    if (selectedId !== undefined && target instanceof Element && !target.closest('button')) {
+      onSelect(undefined);
+    }
+  };
+
   // Up and down are left to the browser, which scrolls the viewport.
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key.startsWith('Arrow')) {
@@ -337,7 +392,7 @@ export function GenerationView({
             Fit
           </button>
         </div>
-        <LinkLegend />
+        <LinkLegend showsHighlightedLinks={highlightedLinks.size > 0} />
         <ShownCount shown={layout.cards.length} total={familyTree.individuals.length} />
       </div>
       {ancestorCard && (
@@ -368,6 +423,7 @@ export function GenerationView({
         role="region"
         aria-label="Family tree by generation"
         tabIndex={0}
+        onClick={handleViewportClick}
       >
         <div
           className={styles.canvas}
@@ -393,7 +449,7 @@ export function GenerationView({
             </div>
           ))}
           <div className={styles.content} style={{ top: CONTENT_TOP, scale: zoom }}>
-            <Links layout={layout} visibleArea={visibleArea} />
+            <Links layout={layout} highlighted={highlightedLinks} visibleArea={visibleArea} />
             {renderedCards.map((card) => (
               <Card
                 key={card.individual.id}

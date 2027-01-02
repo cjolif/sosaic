@@ -7,6 +7,7 @@
   --color-accent: #2f6f4f;
   --color-selected: color-mix(in srgb, var(--color-accent) 18%, transparent);
   --color-link: light-dark(#666, #aaa);
+  --color-highlight: light-dark(#e8590c, #ff922b);
   --link-skipping-dashes: 6 4;
   --space: 0.5rem;
 }
